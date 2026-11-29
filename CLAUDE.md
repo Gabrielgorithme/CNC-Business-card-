@@ -1,7 +1,8 @@
 # Notes for Claude
 
 ## Git
-- Commit and push after each completed change, without waiting to be asked. Push to the session's working branch; never force-push and never push to `main` unless Gabriel asks.
+- Commit and push after each completed change, without waiting to be asked. Push to the session's working branch; never force-push.
+- Then put it live without asking (Gabriel's request, 2026-11-29): open a pull request from the working branch into `main` and merge it with the GitHub tools. Never push to `main` directly.
 
 ## The site (docs/)
 - The URL is engraved in the card's QR code and can never change: https://gabrielgorithme.github.io/CNC-Business-card-/ (GitHub Pages from `main` /docs). Use relative paths.

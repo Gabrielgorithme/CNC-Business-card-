@@ -37,6 +37,20 @@
   }
   })();
 
+  /* links to a folded section open it */
+  var openTarget = function (id) {
+    var el = id && document.getElementById(id);
+    if (el && el.tagName === "DETAILS") { el.open = true; el.scrollIntoView({ block: "start" }); }
+  };
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a) return;
+    var el = document.getElementById(a.getAttribute("href").slice(1));
+    if (el && el.tagName === "DETAILS") { e.preventDefault(); history.pushState(null, "", a.getAttribute("href")); openTarget(el.id); }
+  });
+  window.addEventListener("hashchange", function () { openTarget(location.hash.slice(1)); });
+  if (location.hash) openTarget(location.hash.slice(1));
+
   /* 3. slider */
   Array.prototype.forEach.call(document.querySelectorAll(".compare input"), function (r) {
     var set = function () { r.parentNode.style.setProperty("--pos", r.value + "%"); };

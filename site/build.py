@@ -50,10 +50,11 @@ def row_sizes(name, row=300):
 
 def fold(body):
     """Each <h3> and the text up to the next one becomes a closed <details>; text before the first <h3> stays visible."""
-    parts = re.split(r"<h3>(.*?)</h3>", body)
+    parts = re.split(r'<h3(?: id="([^"]+)")?>(.*?)</h3>', body)
     out = parts[0]
-    for title, text in zip(parts[1::2], parts[2::2]):
-        out += f'<details><summary><h3>{title}</h3></summary><div class="fold">{text.strip()}</div></details>\n'
+    for sid, title, text in zip(parts[1::3], parts[2::3], parts[3::3]):
+        idattr = f' id="{sid}"' if sid else ""
+        out += f'<details{idattr}><summary><h3>{title}</h3></summary><div class="fold">{text.strip()}</div></details>\n'
     return out
 
 
@@ -96,12 +97,12 @@ T = {
 <h3>Where it started</h3>
 <p>In 2023 the club wanted to build a laser accelerometer. I read up on how they work and said it would be too complicated for us, but that we could probably make one with a magnet, a spring and a Hall sensor. I knew Hall sensors because I'd just repaired the throttle on my electric scooter.</p>
 <h3>How it works</h3>
-<p>A magnet sits on an ortho-planar spring: a flat disc cut with spiral slots, so its centre moves straight up and down without turning. When the rocket accelerates, the magnet moves. Two Hall sensors, one on each side, read the change in field, and a model turns the two signals into an acceleration. The spring sits in an oil bath so the magnet settles quickly instead of ringing after every shock.</p>
+<p>A magnet sits on an ortho-planar spring: a flat disc cut with spiral slots, whose centre moves up and down. When the rocket accelerates, the magnet moves and oscillates. Two Hall sensors, one on each side so the signal is just as precise in both directions, read the change in field, and a model turns the two signals into an acceleration. <a href="#damping">The spring sits in an oil bath</a>, so the magnet settles quickly instead of ringing after every shock.</p>
 <h3>From a strip of PLA to an ortho-planar spring</h3>
 <p>My first spring was just a thin strip of printed PLA bending under the magnet. Another student told me to look up ortho-planar springs, so I printed one. The final spring is machined from POM-C.</p>
 <h3>Reading the spring backwards</h3>
-<p>If the spring sits still at a given displacement, working out the acceleration is easy. Mine bounced around, so every reading depended on the magnet's inertia and on everything that had just happened before. At the same time I was taking a control-systems class, and I couldn't connect Laplace transforms to anything I could actually build. Then it clicked: this was a control loop backwards. A PID drives an input to get the output you want; I only had the wobbly output and needed to work back to the input that caused it. Needless to say, I passed the class.</p>
-<h3>What went wrong</h3>
+<p>If the spring sits still at a given displacement, working out the acceleration is easy. Mine bounced around, so every reading depended on the magnet's inertia and on everything that had just happened before. At the same time I was taking a control-systems class, and I couldn't connect Laplace transforms to anything I could actually build. Then it clicked: the accelerometer problem was a control loop backwards. A PID drives an input to get the output you want; I only had the wobbly output and needed to work back to the input that caused it. Needless to say, I passed the class.</p>
+<h3 id="damping">What went wrong</h3>
 <p>In practice it wasn't clean. Just holding the prototype in my hand made it vibrate and resonate, and the signal was too messy to work back from. The more the old bounces leak into the reading, the worse it gets, so they had to die out faster: I needed to damp the mass. The spring was sensitive enough that I could afford to lose some of that. After a couple of damping attempts that didn't work, I bought a Tupperware and a bottle of vegetable oil and dropped the spring in. People thought I was crazy, until the signal, cleaned up in MATLAB and Simulink, started looking like a commercial sensor's.</p>
 <p>The oil then caused a new problem: it crept up the Arduino's wires by capillary action. In the final build the loose wires became custom PCBs, the printed chassis became milled aluminium, and the Tupperware became a machined PMMA tank.</p>
 <h3>Calibration</h3>
@@ -254,12 +255,12 @@ T["fr"].update(
 <h3>Le point de départ</h3>
 <p>En 2023, l'association voulait faire un accéléromètre laser. Je me suis renseigné sur leur fonctionnement et j'ai dit que ce serait beaucoup trop compliqué pour nous, mais qu'on pouvait sûrement en faire un avec un aimant, un ressort et un capteur à effet Hall. Je connaissais ces capteurs parce que je venais de réparer l'accélérateur de ma trottinette électrique.</p>
 <h3>Le principe</h3>
-<p>Un aimant est monté sur un ressort ortho-planaire : un disque plat découpé de fentes en spirale, dont le centre monte et descend sans tourner. Quand la fusée accélère, l'aimant se déplace. Deux capteurs à effet Hall, un de chaque côté, lisent la variation du champ, et un modèle transforme les deux signaux en accélération. Le ressort baigne dans l'huile, pour que l'aimant se stabilise vite au lieu de vibrer après chaque choc.</p>
+<p>Un aimant est monté sur un ressort ortho-planaire : un disque plat découpé de fentes en spirale, dont le centre monte et descend. Quand la fusée accélère, l'aimant se déplace et oscille. Deux capteurs à effet Hall, un de chaque côté pour que le signal soit aussi précis dans les deux sens, lisent la variation du champ, et un modèle transforme les deux signaux en accélération. <a href="#damping">Le ressort baigne dans l'huile</a>, pour que l'aimant se stabilise vite au lieu de vibrer après chaque choc.</p>
 <h3>D'une lamelle de PLA au ressort ortho-planaire</h3>
 <p>Mon premier ressort, c'était juste une fine lamelle de PLA imprimée qui pliait sous l'aimant. Un autre étudiant m'a conseillé de regarder les ressorts ortho-planaires, alors j'en ai imprimé un. Le ressort final est usiné en POM-C.</p>
 <h3>Lire le ressort à l'envers</h3>
-<p>Si le ressort reste immobile à un déplacement donné, l'accélération se calcule facilement. Le mien rebondissait : chaque mesure dépendait de l'inertie de l'aimant et de tout ce qui venait de se passer. En même temps, je suivais le cours d'automatismes et asservissements, et je ne voyais pas le lien entre les transformées de Laplace et quoi que ce soit de concret. Puis le déclic : c'était un asservissement à l'envers. Un PID pilote une entrée pour obtenir la sortie voulue ; moi, je n'avais que la sortie qui oscille et je devais remonter à l'entrée qui l'avait causée. Inutile de dire que j'ai validé le cours.</p>
-<h3>Ce qui n'a pas marché</h3>
+<p>Si le ressort reste immobile à un déplacement donné, l'accélération se calcule facilement. Le mien rebondissait : chaque mesure dépendait de l'inertie de l'aimant et de tout ce qui venait de se passer. En même temps, je suivais le cours d'automatismes et asservissements, et je ne voyais pas le lien entre les transformées de Laplace et quoi que ce soit de concret. Puis le déclic : le problème de l'accéléromètre était un asservissement à l'envers. Un PID pilote une entrée pour obtenir la sortie voulue ; moi, je n'avais que la sortie qui oscille et je devais remonter à l'entrée qui l'avait causée. Inutile de dire que j'ai validé le cours.</p>
+<h3 id="damping">Ce qui n'a pas marché</h3>
 <p>En pratique, ce n'était pas propre. Rien qu'en tenant le prototype dans la main, il vibrait et entrait en résonance, et le signal était trop chaotique pour remonter à l'accélération. Plus les anciens rebonds se mélangent à la mesure, pire c'est, donc il fallait qu'ils s'éteignent plus vite : amortir la masse. Le ressort était assez sensible pour que je puisse en perdre un peu. Après quelques essais d'amortissement ratés, j'ai acheté un Tupperware et une bouteille d'huile végétale, et j'ai plongé le ressort dedans. On m'a pris pour un fou, jusqu'à ce que le signal, nettoyé sous MATLAB et Simulink, ressemble à celui d'un capteur du commerce.</p>
 <p>Ensuite, l'huile a posé un nouveau problème : elle remontait le long des fils de l'Arduino par capillarité. Dans la version finale, les fils volants sont devenus des PCB sur mesure, le châssis imprimé un châssis en aluminium fraisé, et le Tupperware un réservoir en PMMA usiné.</p>
 <h3>L'étalonnage</h3>
