@@ -42,7 +42,8 @@ export function open(host, modelUrl, t) {
     root = g.scene; root.rotation.x = -Math.PI / 2; scene.add(root);
     const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length();
     cut.constant = c.z;
-    root.traverse((o) => { if (o.material) { o.material.clippingPlanes = []; o.material.clipShadows = true; } });
+    // clear parts (tank, oil) must not hide what's inside them: no depth writes, drawn after the opaque parts
+    root.traverse((o) => { if (o.material) { o.material.clippingPlanes = []; if (o.material.transparent) { o.material.depthWrite = false; o.renderOrder = 1; } } });
     controls.target.copy(c); controls.minDistance = r * 0.6; controls.maxDistance = r * 3;
     const az = 35 * Math.PI / 180, el = 22 * Math.PI / 180, d = r * 1.55;
     home = new THREE.Vector3(c.x + d * Math.cos(el) * Math.sin(az), c.y + d * Math.sin(el), c.z + d * Math.cos(el) * Math.cos(az));

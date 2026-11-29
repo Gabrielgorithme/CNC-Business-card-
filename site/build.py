@@ -81,7 +81,7 @@ T = {
     avail="<strong>Looking for a permanent job (CDI) from September 2027</strong> in manufacturing, industrialisation or methods engineering, in the Paris area.",
     email="Email", cv="CV (PDF)", cvfile="assets/cv/gabriel-ghanem-cv-en.pdf",
     index_label="Projects",
-    index=[("cubesat", "CubeSat accelerometer", "Sensor design, modelling, machining"), ("leofly", "Léofly and STAR-D", "Rocketry club, technical director"),
+    index=[("cubesat", "CubeSat accelerometer", "Sensor design, modelling, machining. In 3D"), ("leofly", "Léofly and STAR-D", "Rocketry club, technical director"),
            ("crossbow", "Reverse-draw crossbow", "Parametric CAD, mechanisms, 32 machined parts"), ("ambiance", "Ambiance Lumière", "Apprenticeship, custom lighting, Notre-Dame"),
            ("hook", "Grappling hook", "Turning and milling"), ("mudguard", "Carbon mudguard", "3D scan, composite layup"),
            ("cnc", "CNC retrofit and GGSender", "Machine and software"), ("card", "The card you scanned", "Its G-code, replayed")],
@@ -94,7 +94,7 @@ T = {
     tb=(("Format", "1U", "100 × 100 × 100 mm"), ("Range", "±17", "g; peak on the rocket about 15 g"),
         ("RMS error", "2", "% against a reference accelerometer, 5 % max"), ("Sampling", "8", "kHz, 2 Hall sensors")),
     tb_label="Key figures",
-    v3d=dict(open="View in 3D", loading="Loading the 3D model (2.4 MB)…", hint="Drag to turn it, pinch or scroll to zoom.", cut="Cut open",
+    v3d=dict(open="View in 3D", open_sub="Turn it, cut it open", loading="Loading the 3D model (2.4 MB)…", hint="Drag to turn it, pinch or scroll to zoom.", cut="Cut open",
              error="The 3D model couldn't load.", nogl="3D isn't available in this browser.", canvas="3D model of the accelerometer"),
     spring_alt="White POM-C ortho-planar spring lying on an aluminium block that carries its test-cut outline.",
     spring_spec="Spring specification: parallelism 0.02 mm to datum A, inspected held flat (ISO 10579-NR), roughness Ra 0.8 µm.",
@@ -248,7 +248,7 @@ T["fr"].update(
     avail="<strong>Je cherche un CDI à partir de septembre 2027</strong> d'ingénieur fabrication, industrialisation ou méthodes, en Île-de-France.",
     email="E-mail", cv="CV (PDF)", cvfile="assets/cv/gabriel-ghanem-cv-fr.pdf",
     index_label="Projets",
-    index=[("cubesat", "Accéléromètre CubeSat", "Conception de capteur, modélisation, usinage"), ("leofly", "Léofly et STAR-D", "Association de fusées, directeur technique"),
+    index=[("cubesat", "Accéléromètre CubeSat", "Conception de capteur, modélisation, usinage. En 3D"), ("leofly", "Léofly et STAR-D", "Association de fusées, directeur technique"),
            ("crossbow", "Arbalète à armement inversé", "CAO paramétrique, mécanismes, 32 pièces usinées"), ("ambiance", "Ambiance Lumière", "Alternance, luminaires sur mesure, Notre-Dame"),
            ("hook", "Grappin", "Tournage et fraisage"), ("mudguard", "Garde-boue en carbone", "Scan 3D, stratification"),
            ("cnc", "Retrofit CNC et GGSender", "Machine et logiciel"), ("card", "La carte que vous avez scannée", "Son G-code, rejoué")],
@@ -261,7 +261,7 @@ T["fr"].update(
     tb=(("Format", "1U", "100 × 100 × 100 mm"), ("Étendue", "±17", "g ; pic d'environ 15 g sur la fusée"),
         ("Erreur RMS", "2", "% par rapport à un accéléromètre de référence, 5 % max"), ("Échantillonnage", "8", "kHz, 2 capteurs Hall")),
     tb_label="Chiffres clés",
-    v3d=dict(open="Voir en 3D", loading="Chargement du modèle 3D (2,4 Mo)…", hint="Faites glisser pour le tourner, pincez ou faites défiler pour zoomer.", cut="Couper",
+    v3d=dict(open="Voir en 3D", open_sub="Le tourner, le couper", loading="Chargement du modèle 3D (2,4 Mo)…", hint="Faites glisser pour le tourner, pincez ou faites défiler pour zoomer.", cut="Couper",
              error="Le modèle 3D n'a pas pu se charger.", nogl="La 3D n'est pas disponible dans ce navigateur.", canvas="Modèle 3D de l'accéléromètre"),
     spring_alt="Ressort ortho-planaire blanc en POM-C posé sur un bloc d'aluminium qui porte l'essai d'usinage de son contour.",
     spring_spec="Spécification du ressort : parallélisme 0,02 mm par rapport à la référence A, contrôlé maintenu à plat (ISO 10579-NR), rugosité Ra 0,8 µm.",
@@ -466,7 +466,7 @@ def page(c):
     <span class="callout" style="left:75%;top:31%">{L(call[0], weight=1/9)}</span>
     <span class="callout" style="left:78%;top:56.5%">{L(call[1], weight=1/9)}</span>
     <span class="callout" style="left:3%;top:56.5%">{L(call[2], weight=1/9)}</span>
-    <button type="button" class="v3d-open" data-model="{p}assets/models/cubesat.glb?v={ver('assets/models/cubesat.glb')}" data-module="{p}assets/js/viewer3d.js?v={ver('assets/js/viewer3d.js')}" data-labels="{html.escape(json.dumps(c['v3d'], ensure_ascii=False))}">{c['v3d']['open']}</button>
+    <button type="button" class="v3d-open" data-model="{p}assets/models/cubesat.glb?v={ver('assets/models/cubesat.glb')}" data-module="{p}assets/js/viewer3d.js?v={ver('assets/js/viewer3d.js')}" data-labels="{html.escape(json.dumps(c['v3d'], ensure_ascii=False))}"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.5 21 7.5v9L12 21.5 3 16.5v-9z M3 7.5 12 12.5 21 7.5 M12 12.5v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span><b>{c['v3d']['open']}</b><small>{c['v3d']['open_sub']}</small></span></button>
   </figure>
   <div class="head"><h2 id="h-cubesat">{L(c['cs_h'], track=0.5, label=c['cs_label'])}</h2><p class="ctx">{c['cs_ctx']}</p></div>
   <p class="summary">{c['cs_sum']}</p>
