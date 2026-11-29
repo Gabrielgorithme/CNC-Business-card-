@@ -1,7 +1,8 @@
 # Notes for Claude
 
-## Git
-- Commit and push after each completed change, without waiting to be asked. Push to the session's working branch; never force-push and never push to `main` unless Gabriel asks.
+## GIT
+- Ask before merging anything that adds people's photos, client names or personal details.
+
 
 ## The site (docs/)
 - The URL is engraved in the card's QR code and can never change: https://gabrielgorithme.github.io/CNC-Business-card-/ (GitHub Pages from `main` /docs). Use relative paths.
