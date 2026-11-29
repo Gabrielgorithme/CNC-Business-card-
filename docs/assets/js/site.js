@@ -62,7 +62,11 @@
   if (!cv) return;
   var plate = cv.parentNode, ctx = cv.getContext("2d"), tool = document.createElement("canvas");
   tool.setAttribute("aria-hidden", "true"); plate.appendChild(tool); var tc = tool.getContext("2d");
-  var xy = document.getElementById("dro-xy"), btn = document.getElementById("replay");
+  var xy = document.getElementById("dro-xy"), opEl = document.getElementById("dro-op"), prog = document.getElementById("prog");
+  var btn = document.getElementById("replay"), pauseBtn = document.getElementById("pause");
+  var labels = JSON.parse(cv.getAttribute("data-labels")), paused = false;
+  function setProg(f) { prog.style.width = (100 * f).toFixed(1) + "%"; }
+  pauseBtn.addEventListener("click", function () { paused = !paused; pauseBtn.textContent = paused ? labels.resume : labels.pause; pauseBtn.setAttribute("aria-pressed", String(paused)); });
   var W = 85.6, H = 53.98, R = 3.18, polys = null, total = 0, s, pw, ph, dpr, run = 0;
   function size() {
     dpr = Math.min(window.devicePixelRatio || 1, 2.5); pw = plate.clientWidth; ph = plate.clientHeight;
@@ -81,14 +85,18 @@
     blank(); polys.forEach(function (p) { style(p); ctx.beginPath(); p.pts.forEach(function (q, i) { i ? ctx.lineTo(X(q[0]), Y(q[1])) : ctx.moveTo(X(q[0]), Y(q[1])); }); ctx.stroke(); });
   }
   function readout(text) { xy.textContent = text; }
+  function finish() { tc.clearRect(0, 0, pw, ph); drawAll(); readout("M30"); opEl.textContent = labels.done; setProg(1); pauseBtn.hidden = true; }
   function play() {
-    var my = ++run; size(); blank();
-    if (reduce) { drawAll(); readout("M30"); return; }
-    var DUR = 6500, pi = 0, pj = 1, done = 0, t0 = null;
+    var my = ++run; size(); blank(); paused = false; pauseBtn.textContent = labels.pause; pauseBtn.setAttribute("aria-pressed", "false");
+    if (reduce) { finish(); return; }
+    pauseBtn.hidden = false;
+    var DUR = 6500, pi = 0, pj = 1, done = 0, elapsed = 0, last = null;
     function frame(now) {
       if (my !== run) return;
-      if (t0 === null) t0 = now;
-      var target = Math.min(total, total * Math.pow((now - t0) / DUR, 1.15));
+      if (last === null) last = now;
+      if (!paused) elapsed += now - last;
+      last = now;
+      var target = Math.min(total, total * Math.pow(elapsed / DUR, 1.15));
       while (pi < polys.length && done < target) {
         var p = polys[pi]; style(p); ctx.beginPath(); ctx.moveTo(X(p.pts[pj - 1][0]), Y(p.pts[pj - 1][1]));
         while (pj < p.pts.length && done < target) {
@@ -100,12 +108,13 @@
       if (pi < polys.length) {
         var q = polys[pi].pts[pj - 1];
         readout("X" + q[0].toFixed(2) + "  Y" + q[1].toFixed(2));
+        opEl.textContent = labels.ops[polys[pi].op] || ""; setProg(done / total);
         // the tool point lives on its own layer so the cut stays clean
         tc.setTransform(dpr, 0, 0, dpr, 0, 0); tc.clearRect(0, 0, pw, ph);
         tc.fillStyle = "#0f1113"; tc.beginPath(); tc.arc(X(q[0]), Y(q[1]), 3, 0, 7); tc.fill();
         tc.strokeStyle = "rgba(255,255,255,.9)"; tc.lineWidth = 1; tc.beginPath(); tc.arc(X(q[0]), Y(q[1]), 6, 0, 7); tc.stroke();
         requestAnimationFrame(frame);
-      } else { tc.clearRect(0, 0, pw, ph); drawAll(); readout("M30"); }
+      } else finish();
     }
     requestAnimationFrame(frame);
   }

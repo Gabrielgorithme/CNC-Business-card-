@@ -43,8 +43,14 @@ p, figure, h1, h2, h3, ul, dl, dd { margin: 0; }
 .avail strong { color: var(--cut); }
 .links { display: flex; flex-wrap: wrap; gap: 4px 24px; font-weight: 700; }
 .links a { padding-block: 10px; }
-.jump { color: var(--eng); font-size: .95rem; }
-.jump a { padding-block: 8px; display: inline-block; }
+/* project index */
+.index ol { list-style: none; padding: 0; margin: 4px 0 0; display: grid; grid-template-columns: 1fr 1fr; border-top: 1.5px solid var(--eng); }
+.index li { border-bottom: 1px solid #b4b9bf; }
+.index li:nth-child(odd) { border-right: 1px solid #b4b9bf; }
+.index a { display: grid; gap: 1px; padding: 9px 10px 10px; text-decoration: none; min-height: 48px; }
+.index a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.index b { font-size: .95rem; line-height: 1.25; }
+.index span { font-size: .8rem; color: var(--eng); line-height: 1.3; }
 
 /* projects */
 .project { padding-block: 0 var(--gap); }
@@ -120,13 +126,17 @@ figcaption { font-size: .9rem; color: var(--eng); margin-top: 7px; max-width: 52
 .thumbs img { flex: none; height: 200px; width: auto; max-width: none; }
 
 /* the card band */
-.bed { background: var(--bed); color: #c9ced3; padding-block: 28px 36px; margin-bottom: var(--gap); }
+.bed { background: var(--bed); color: #c9ced3; padding-block: 28px 44px; margin-top: calc(var(--gap) * .6); }
 .bed .head { border-color: #8a9097; }
 .bed .head h2 { color: var(--alu-hi); }
 .bed .ctx { color: #b4bac0; }
 .plate { position: relative; width: 100%; aspect-ratio: 85.6 / 53.98; }
 .plate canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.dro { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 40px; margin-top: 10px; color: #aab1b9; --cap: 8px; }
+.prog { height: 3px; background: #3a4046; margin-top: 10px; }
+.prog i { display: block; height: 100%; width: 0; background: #c9ced3; }
+.dro { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 10px; min-height: 40px; margin-top: 8px; color: #aab1b9; }
+.dro-read { display: grid; gap: 2px; font-size: .85rem; font-variant-numeric: tabular-nums; min-width: 0; }
+.dro-btns { display: flex; gap: 8px; }
 .dro button { font: 700 .92rem var(--text); color: var(--alu-hi); background: none; border: 1.5px solid #8a9097; padding: 8px 14px; min-height: 40px; cursor: pointer; }
 .bed p { max-width: 58ch; }
 .bed p b { color: #f2f3f5; }
@@ -154,9 +164,9 @@ footer .wrap { display: grid; gap: 8px; }
 }
 @media (min-width: 1000px) {
   body { font-size: 18px; }
-  .hero { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-areas: "bar bar" "name me" "lead me" "avail me" "links me" "jump me"; grid-template-rows: auto auto auto auto auto 1fr; column-gap: 64px; row-gap: 16px; padding-bottom: 64px; }
+  .hero { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-areas: "bar bar" "name me" "lead me" "avail me" "links me" "index me"; grid-template-rows: auto auto auto auto auto 1fr; column-gap: 64px; row-gap: 16px; padding-bottom: 64px; }
   .intro { display: contents; }
-  .bar { grid-area: bar; } .name { grid-area: name; } .lead { grid-area: lead; font-size: 1.14rem; line-height: 1.5; } .avail { grid-area: avail; } .links { grid-area: links; } .jump { grid-area: jump; }
+  .bar { grid-area: bar; } .name { grid-area: name; } .lead { grid-area: lead; font-size: 1.14rem; line-height: 1.5; } .avail { grid-area: avail; } .links { grid-area: links; } .index { grid-area: index; }
   .me { grid-area: me; justify-self: end; } .me img { width: auto; max-width: 100%; max-height: min(78vh, 720px); }
   .feature { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 64px; align-items: start; }
   .feature > .callouts { grid-row: 1 / span 4; margin: 0; position: sticky; top: 24px; }
@@ -174,7 +184,7 @@ footer .wrap { display: grid; gap: 8px; }
 @media print {
   @page { margin: 14mm 14mm; }
   body { background: #fff; font-size: 10pt; line-height: 1.4; }
-  .bar, .jump, .media, .callouts, .compare, .thumbs, .strip, .pair, .bed, .spec, .portrait, .tb, figure, .prose h3 ~ *:not(p), footer .colo { display: none !important; }
+  .bar, .index, .media, .callouts, .compare, .thumbs, .strip, .pair, .bed, .spec, .portrait, .tb, figure, .prose h3 ~ *:not(p), footer .colo { display: none !important; }
   .hero { padding: 0 0 6mm; gap: 3mm; }
   .name { --cap: 22pt; }
   .project, .minor { padding-bottom: 4mm; break-inside: avoid; }

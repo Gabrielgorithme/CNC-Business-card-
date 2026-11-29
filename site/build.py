@@ -73,40 +73,44 @@ def fr_typo(s):
 T = {
 "en": dict(
     lang="en", other="fr/", other_label="Français", other_lang="fr", prefix="",
-    title="Gabriel Ghanem, mechanical engineer: design and machining",
-    desc="Final-year mechanical engineering student at ESILV and apprentice industrial design engineer, working across design and production: a CubeSat accelerometer, the tank of a REXUS experiment, a reverse-draw crossbow. Looking for a permanent job in manufacturing or methods engineering from September 2027.",
+    title="Gabriel Ghanem, mechanical design and manufacturing engineer",
+    desc="Final-year mechanical engineering student at ESILV and apprentice design engineer. Mechanical design, CNC machining, simulation and industrialisation: a CubeSat accelerometer, a REXUS experiment's tank, a reverse-draw crossbow. Looking for a permanent job from September 2027.",
     part="Part GG-2027-001, revision C",
     me_alt="Gabriel on a rooftop at sunset, between two of Léofly's rockets.",
     lead="Final-year mechanical engineering student at ESILV, and apprentice industrial design engineer at Ambiance Lumière. I work on problems that span design and production, at both scales: the overall architecture of a system, and the tolerance, surface finish or fixture that decides whether it can be made.",
     avail="<strong>Looking for a permanent job (CDI) from September 2027</strong> in manufacturing, industrialisation or methods engineering, in the Paris area.",
     email="Email", cv="CV (PDF)", cvfile="assets/cv/gabriel-ghanem-cv-en.pdf",
-    jump='<a href="#card">The program that engraved your card</a>',
+    index_label="Projects",
+    index=[("cubesat", "CubeSat accelerometer", "Sensor design, modelling, machining"), ("leofly", "Léofly and STAR-D", "Rocketry club, technical director"),
+           ("crossbow", "Reverse-draw crossbow", "Parametric CAD, mechanisms, 32 machined parts"), ("ambiance", "Ambiance Lumière", "Apprenticeship, custom lighting, Notre-Dame"),
+           ("hook", "Grappling hook", "Turning and milling"), ("mudguard", "Carbon mudguard", "3D scan, composite layup"),
+           ("cnc", "CNC retrofit and GGSender", "Machine and software"), ("card", "The card you scanned", "Its G-code, replayed")],
 
     cs_h="MAGNETIC|ACCELEROMETER", cs_label="Magnetic accelerometer",
-    cs_ctx="A 1U CubeSat experiment for Léofly, my rocketry club. 2023 to 2026.",
+    cs_ctx="An experiment built into a 1U CubeSat for Léofly, my rocketry club. 2023 to 2026.",
     cs_alt="Section render of the accelerometer: a magnet on a flat spring inside a clear oil tank, PCBs below, aluminium frame.",
     cs_call=("MAGNET", "SPRING|POM-C 0.7", "PMMA|OIL TANK"),
     cs_sum="A magnet on a flat spring, damped in oil, read by two Hall sensors at 8 kHz. I designed the mechanics and the model that turns the two signals into an acceleration, then machined the parts. What made it a great project: again and again, we reinvented on our own things that already existed. Measuring acceleration with a spring, damping to make the deconvolution easier, and the deconvolution itself, which I came up with from our control-systems class.",
-    tb=(("Format", "1U", "100 × 100 × 100 mm"), ("Range", "±17", "g; the rocket peaks at 15 g"),
-        ("RMS error", "2", "%, and 5 % at worst"), ("Sampling", "8", "kHz, 2 Hall sensors")),
+    tb=(("Format", "1U", "100 × 100 × 100 mm"), ("Range", "±17", "g; peak on the rocket about 15 g"),
+        ("RMS error", "2", "% against a reference accelerometer, 5 % max"), ("Sampling", "8", "kHz, 2 Hall sensors")),
     tb_label="Key figures",
     spring_alt="White POM-C ortho-planar spring lying on an aluminium block that carries its test-cut outline.",
     spring_spec="Spring specification: parallelism 0.02 mm to datum A, inspected held flat (ISO 10579-NR), roughness Ra 0.8 µm.",
-    spring_cap="The POM-C spring on the block where I test-cut its outline. The 0.02 mm is a parallelism checked with the spring held flat: a 0.7 mm plastic disc warps slightly once it's released after machining, because of internal stresses, even after a stress-relief heat cycle. That doesn't matter in the CubeSat, where the spring is clamped, but I had to write it into the spec for PBMC, who surfaced our stock and gave it its finish.",
+    spring_cap="The POM-C spring on the block where I test-cut its outline. The 0.02 mm figure is the parallelism tolerance, measured with the spring held flat: a 0.7 mm plastic disc warps slightly once it's released after machining, because of internal stresses, even after a stress-relief heat cycle. That doesn't matter in the CubeSat, where the spring is clamped, but I had to write it into the spec for PBMC, who surfaced our stock and gave it its finish.",
     cs_body="""
 <h3>Where it started</h3>
 <p>In 2023 the club wanted to build a laser accelerometer. I read up on how they work and said it would be too complicated for us, but that we could probably make one with a magnet, a spring and a Hall sensor. I knew Hall sensors because I'd just repaired the throttle on my electric scooter.</p>
 <h3>How it works</h3>
-<p>A magnet sits on an ortho-planar spring: a flat disc cut with spiral slots, whose centre moves up and down. When the rocket accelerates, the magnet moves and oscillates. Two Hall sensors, one on each side so the signal is just as precise in both directions, read the change in field, and a model turns the two signals into an acceleration. <a href="#damping">The spring sits in an oil bath</a>, so the magnet settles quickly instead of ringing after every shock.</p>
+<p>A magnet sits on an ortho-planar spring: a flat disc with spiral slots cut into it, whose centre moves up and down. When the rocket accelerates, the magnet moves and oscillates. Two Hall sensors, one on each side so it measures just as accurately in both directions, read the change in field, and a model turns the two signals into an acceleration. <a href="#damping">The spring sits in an oil bath</a>, so the magnet settles quickly instead of ringing after every shock.</p>
 <h3>From a strip of PLA to an ortho-planar spring</h3>
 <p>My first spring was just a thin strip of printed PLA bending under the magnet. Another student told me to look up ortho-planar springs, so I printed one. The final spring is machined from POM-C.</p>
 <h3>Reading the spring backwards</h3>
 <p>If the spring sits still at a given displacement, working out the acceleration is easy. Mine bounced around, so every reading depended on the magnet's inertia and on everything that had just happened before. At the same time I was taking a control-systems class, and I couldn't connect Laplace transforms to anything I could actually build. Then it clicked: the accelerometer problem was a control loop backwards. A PID drives an input to get the output you want; I only had the wobbly output and needed to work back to the input that caused it. Needless to say, I passed the class.</p>
 <h3 id="damping">What went wrong</h3>
-<p>In practice it wasn't clean. Just holding the prototype in my hand made it vibrate and resonate, and the signal was too messy to work back from. The more the old bounces leak into the reading, the worse it gets, so they had to die out faster: I needed to damp the mass. The spring was sensitive enough that I could afford to lose some of that. After a couple of damping attempts that didn't work, I bought a Tupperware and a bottle of vegetable oil and dropped the spring in. People thought I was crazy, until the signal, cleaned up in MATLAB and Simulink, started looking like a commercial sensor's.</p>
+<p>In practice it wasn't clean. Just holding the prototype in my hand made it vibrate and resonate, and the signal was too messy to work back from. The more the leftover oscillations affect the reading, the worse it gets, so they had to die out faster: I needed to damp the mass. The spring was sensitive enough that I could afford to lose some of that. After a couple of damping attempts that didn't work, I bought a Tupperware and a bottle of vegetable oil and dropped the spring in. People thought I was crazy, until the signal, cleaned up in MATLAB and Simulink, started looking like a commercial sensor's.</p>
 <p>The oil then caused a new problem: it crept up the Arduino's wires by capillary action. In the final build the loose wires became custom PCBs, the printed chassis became milled aluminium, and the Tupperware became a machined PMMA tank.</p>
 <h3>Calibration</h3>
-<p>The coefficients I calculated from measuring the parts gave me nothing usable. So I fitted the model to real recordings instead, which worked. Shaken next to a commercial accelerometer, it now follows it within 2 % RMS, 5 % at worst, over ±17 g. The rocket peaks at about 15 g.</p>
+<p>The coefficients I calculated from measuring the parts gave me nothing usable. So I fitted the model to real recordings instead, which worked. Shaken alongside a commercial reference accelerometer, the reconstructed signal tracks it within 2 % RMS error, 5 % at most, across the ±17 g range. Peak acceleration on the rocket is about 15 g.</p>
 <h3>Decisions</h3>
 <p><b>The spring material.</b> The final spring is machined from POM-C, 0.7 mm thick, from stock surfaced by PBMC, one of the club's partners. POM-C creeps less under constant load, takes repeated bending better and isn't attacked by oil, while polycarbonate tends to crack under stress in contact with many oils. A machined part is also uniform; a printed one has layer lines that act like notches.</p>
 <p><b>Tolerances from simulation.</b> I ran a parametric Ansys study of manufacturing defects to see how far they move the spring's response, and set two specs from it: 0.02 mm parallelism between the faces, measured with the spring held flat, and Ra 0.8 µm.</p>
@@ -189,8 +193,9 @@ T = {
     cn_img=("cnc-machine", "The CNC router in its sound-proofed enclosure, crossbow parts on the bench and the sender software on a screen."),
 
     cd_h="THE CARD YOU SCANNED", cd_label="The card you scanned",
-    cd_ctx="Milled from aluminium plate on that same machine, raw finish. The disc in the middle is an ortho-planar spring, the same kind as in the accelerometer.",
-    cd_body="This is the engraving program I wrote for the back of your card, replayed: <b>25,354 lines of G-code</b>, one 90° V-bit.",
+    cd_ctx="Milled from aluminium plate on my CNC router, raw finish. The disc in the middle is an ortho-planar spring, the same kind as in the accelerometer.",
+    cd_body="These are the toolpaths I programmed for the back of the card, replayed from the G-code: <b>25,354 lines</b> over five operations, from single-line engraving to the scallop comparator.",
+    cd_labels=dict(pause="Pause", resume="Resume", done="M30, program end", ops={"05": "Engraving, 0.05 mm deep", "06": "Engraving, 0.075 mm deep", "07": "Engraving, 0.10 mm deep", "08": "V-carve fills", "09": "Scallop comparator, ball-end mill"}),
     cd_replay="Replay",
 
     am_h="AMBIANCE LUMIÈRE", am_label="Ambiance Lumière",
@@ -199,7 +204,7 @@ T = {
     xp=[
         ("Ambiance Lumière, Alfortville", "JULY 2025 - SEPT. 2027", "Industrial design engineer, work-study",
          ["A maker of custom architectural lighting, from prototype to small series.",
-          "54 high-end luminaire projects, 19 of them carried alone from the client's brief to the manufacturing drawings. Among them, a façade luminaire made 300 times with suppliers in France and Asia, and a luminaire for a luxury fashion house's 2025 Christmas campaign.",
+          "I worked on 54 high-end luminaire projects and managed 19 of them independently, from the client's brief to the manufacturing drawings. Among them, a façade luminaire made 300 times with suppliers in France and Asia, and a luminaire for a luxury fashion house's 2025 Christmas campaign.",
           "Commissioned the company's CNC mill and machined its first parts.",
           "Luminaires for Notre-Dame de Paris during its restoration.",
           "I design custom tooling and measuring equipment for the workshop. One rig sets the distance between a lens and its LED with a twist of its top part, and reads it off engraved graduations.",
@@ -216,7 +221,7 @@ T = {
 
     ed_h="BACKGROUND AND TOOLS",
     ed="""
-<p><b>ESILV, Paris-La Défense</b>: engineering degree (diplôme d'ingénieur, master's level), major in modelling and computational mechanics. 2022 to 2027, work-study since 2025. In 2027, nine weeks of hands-on welding training in Dublin.</p>
+<p><b>ESILV, Paris-La Défense</b>: engineering degree (diplôme d'ingénieur, master's level), major in modelling and computational mechanics. 2022 to 2027, work-study since 2025. Planned for 2027: nine weeks of hands-on welding training in Dublin.</p>
 <p>I model in SolidWorks and Fusion 360, and have also worked in CATIA, 3DEXPERIENCE and Onshape. I program CAM in Fusion 360, 3DEXPERIENCE and Vectric Aspire. I run FEA in Ansys and Abaqus, plus thermal simulation, lay out PCBs in KiCad, and write Python, MATLAB, C++ and C#.</p>
 <p>In the workshop: 3- and 4-axis CNC milling, CNC and manual turning and milling, fixtures, carbon composites, resin casting, FDM and SLA printing, and machine maintenance.</p>
 <p>French (native), English C1 (TOEFL ITP 663/677), German (basics).</p>""",
@@ -231,40 +236,44 @@ T = {
 T["fr"] = dict(T["en"])
 T["fr"].update(
     lang="fr", other="../", other_label="English", other_lang="en", prefix="../",
-    title="Gabriel Ghanem, ingénieur mécanique : conception et usinage",
-    desc="Élève ingénieur mécanique en dernière année à l'ESILV, en alternance ingénieur en conception industrielle, entre conception et production : un accéléromètre pour CubeSat, le réservoir d'une expérience REXUS, une arbalète à armement inversé. Je cherche un CDI en fabrication ou en méthodes à partir de septembre 2027.",
+    title="Gabriel Ghanem, ingénieur conception mécanique et fabrication",
+    desc="Élève ingénieur mécanique en dernière année à l'ESILV, en alternance ingénieur en conception industrielle. Conception mécanique, usinage CNC, simulation et industrialisation : un accéléromètre pour CubeSat, le réservoir d'une expérience REXUS, une arbalète à armement inversé. Je cherche un CDI à partir de septembre 2027.",
     part="Pièce GG-2027-001, révision C",
     me_alt="Gabriel sur un toit au coucher du soleil, entre deux fusées de Léofly.",
     lead="Élève ingénieur mécanique en dernière année à l'ESILV, en alternance ingénieur en conception industrielle chez Ambiance Lumière. Je travaille sur des problèmes qui traversent la conception et la production, aux deux échelles : l'architecture d'ensemble d'un système, et la tolérance, l'état de surface ou le montage qui décident s'il peut être fabriqué.",
     avail="<strong>Je cherche un CDI à partir de septembre 2027</strong> d'ingénieur fabrication, industrialisation ou méthodes, en Île-de-France.",
     email="E-mail", cv="CV (PDF)", cvfile="assets/cv/gabriel-ghanem-cv-fr.pdf",
-    jump='<a href="#card">Le programme qui a gravé votre carte</a>',
+    index_label="Projets",
+    index=[("cubesat", "Accéléromètre CubeSat", "Conception de capteur, modélisation, usinage"), ("leofly", "Léofly et STAR-D", "Association de fusées, directeur technique"),
+           ("crossbow", "Arbalète à armement inversé", "CAO paramétrique, mécanismes, 32 pièces usinées"), ("ambiance", "Ambiance Lumière", "Alternance, luminaires sur mesure, Notre-Dame"),
+           ("hook", "Grappin", "Tournage et fraisage"), ("mudguard", "Garde-boue en carbone", "Scan 3D, stratification"),
+           ("cnc", "Retrofit CNC et GGSender", "Machine et logiciel"), ("card", "La carte que vous avez scannée", "Son G-code, rejoué")],
 
     cs_h="ACCÉLÉROMÈTRE|MAGNÉTIQUE", cs_label="Accéléromètre magnétique",
-    cs_ctx="Une expérience CubeSat 1U pour Léofly, mon association de fusées. De 2023 à 2026.",
+    cs_ctx="Une expérience embarquée dans un CubeSat 1U pour Léofly, mon association de fusées. De 2023 à 2026.",
     cs_alt="Rendu en coupe de l'accéléromètre : un aimant sur un ressort plat dans un réservoir d'huile transparent, les PCB en dessous, un châssis en aluminium.",
     cs_call=("AIMANT", "RESSORT|POM-C 0,7", "RÉSERVOIR|PMMA"),
     cs_sum="Un aimant sur un ressort plat, amorti dans l'huile, lu par deux capteurs à effet Hall à 8 kHz. J'ai conçu la mécanique et le modèle qui transforme les deux signaux en accélération, puis j'ai usiné les pièces. C'était un beau projet : à répétition, on a réinventé de notre côté ce qui existait déjà. La mesure d'accélération par un ressort, l'amortissement pour faciliter la déconvolution, et la déconvolution elle-même, que j'ai imaginée à partir de notre cours d'asservissement.",
-    tb=(("Format", "1U", "100 × 100 × 100 mm"), ("Étendue", "±17", "g ; la fusée culmine à 15 g"),
-        ("Erreur RMS", "2", "%, et 5 % au pire"), ("Échantillonnage", "8", "kHz, 2 capteurs Hall")),
+    tb=(("Format", "1U", "100 × 100 × 100 mm"), ("Étendue", "±17", "g ; pic d'environ 15 g sur la fusée"),
+        ("Erreur RMS", "2", "% par rapport à un accéléromètre de référence, 5 % max"), ("Échantillonnage", "8", "kHz, 2 capteurs Hall")),
     tb_label="Chiffres clés",
     spring_alt="Ressort ortho-planaire blanc en POM-C posé sur un bloc d'aluminium qui porte l'essai d'usinage de son contour.",
     spring_spec="Spécification du ressort : parallélisme 0,02 mm par rapport à la référence A, contrôlé maintenu à plat (ISO 10579-NR), rugosité Ra 0,8 µm.",
-    spring_cap="Le ressort en POM-C sur le bloc où j'ai fait un essai d'usinage de son contour. Les 0,02 mm sont un parallélisme contrôlé ressort maintenu à plat : un disque plastique de 0,7 mm se voile légèrement quand on le libère après usinage, à cause des contraintes internes, même après un cycle thermique de détensionnement. Ce n'est pas un problème dans le CubeSat, où le ressort est bridé, mais j'ai dû le préciser dans la spécification pour PBMC, qui a surfacé notre brut et lui a donné son état de surface.",
+    spring_cap="Le ressort en POM-C sur le bloc où j'ai fait un essai d'usinage de son contour. Les 0,02 mm sont une tolérance de parallélisme, mesurée ressort maintenu à plat : un disque plastique de 0,7 mm se voile légèrement quand on le libère après usinage, à cause des contraintes internes, même après un cycle thermique de détensionnement. Ce n'est pas un problème dans le CubeSat, où le ressort est bridé, mais j'ai dû le préciser dans la spécification pour PBMC, qui a surfacé notre brut et lui a donné son état de surface.",
     cs_body="""
 <h3>Le point de départ</h3>
 <p>En 2023, l'association voulait faire un accéléromètre laser. Je me suis renseigné sur leur fonctionnement et j'ai dit que ce serait beaucoup trop compliqué pour nous, mais qu'on pouvait sûrement en faire un avec un aimant, un ressort et un capteur à effet Hall. Je connaissais ces capteurs parce que je venais de réparer l'accélérateur de ma trottinette électrique.</p>
 <h3>Le principe</h3>
-<p>Un aimant est monté sur un ressort ortho-planaire : un disque plat découpé de fentes en spirale, dont le centre monte et descend. Quand la fusée accélère, l'aimant se déplace et oscille. Deux capteurs à effet Hall, un de chaque côté pour que le signal soit aussi précis dans les deux sens, lisent la variation du champ, et un modèle transforme les deux signaux en accélération. <a href="#damping">Le ressort baigne dans l'huile</a>, pour que l'aimant se stabilise vite au lieu de vibrer après chaque choc.</p>
+<p>Un aimant est monté sur un ressort ortho-planaire : un disque plat découpé avec des fentes en spirale, dont le centre monte et descend. Quand la fusée accélère, l'aimant se déplace et oscille. Deux capteurs à effet Hall, un de chaque côté pour que le signal soit aussi précis dans les deux sens, lisent la variation du champ, et un modèle transforme les deux signaux en accélération. <a href="#damping">Le ressort baigne dans l'huile</a>, pour que l'aimant se stabilise vite au lieu de vibrer après chaque choc.</p>
 <h3>D'une lamelle de PLA au ressort ortho-planaire</h3>
 <p>Mon premier ressort, c'était juste une fine lamelle de PLA imprimée qui pliait sous l'aimant. Un autre étudiant m'a conseillé de regarder les ressorts ortho-planaires, alors j'en ai imprimé un. Le ressort final est usiné en POM-C.</p>
 <h3>Lire le ressort à l'envers</h3>
 <p>Si le ressort reste immobile à un déplacement donné, l'accélération se calcule facilement. Le mien rebondissait : chaque mesure dépendait de l'inertie de l'aimant et de tout ce qui venait de se passer. En même temps, je suivais le cours d'automatismes et asservissements, et je ne voyais pas le lien entre les transformées de Laplace et quoi que ce soit de concret. Puis le déclic : le problème de l'accéléromètre était un asservissement à l'envers. Un PID pilote une entrée pour obtenir la sortie voulue ; moi, je n'avais que la sortie qui oscille et je devais remonter à l'entrée qui l'avait causée. Inutile de dire que j'ai validé le cours.</p>
 <h3 id="damping">Ce qui n'a pas marché</h3>
-<p>En pratique, ce n'était pas propre. Rien qu'en tenant le prototype dans la main, il vibrait et entrait en résonance, et le signal était trop chaotique pour remonter à l'accélération. Plus les anciens rebonds se mélangent à la mesure, pire c'est, donc il fallait qu'ils s'éteignent plus vite : amortir la masse. Le ressort était assez sensible pour que je puisse en perdre un peu. Après quelques essais d'amortissement ratés, j'ai acheté un Tupperware et une bouteille d'huile végétale, et j'ai plongé le ressort dedans. On m'a pris pour un fou, jusqu'à ce que le signal, nettoyé sous MATLAB et Simulink, ressemble à celui d'un capteur du commerce.</p>
+<p>En pratique, ce n'était pas propre. Rien qu'en tenant le prototype dans la main, il vibrait et entrait en résonance, et le signal était trop chaotique pour remonter à l'accélération. Plus les oscillations résiduelles pèsent sur la mesure, pire c'est, donc il fallait qu'ils s'éteignent plus vite : amortir la masse. Le ressort était assez sensible pour que je puisse en perdre un peu. Après quelques essais d'amortissement ratés, j'ai acheté un Tupperware et une bouteille d'huile végétale, et j'ai plongé le ressort dedans. On m'a pris pour un fou, jusqu'à ce que le signal, nettoyé sous MATLAB et Simulink, ressemble à celui d'un capteur du commerce.</p>
 <p>Ensuite, l'huile a posé un nouveau problème : elle remontait le long des fils de l'Arduino par capillarité. Dans la version finale, les fils volants sont devenus des PCB sur mesure, le châssis imprimé un châssis en aluminium fraisé, et le Tupperware un réservoir en PMMA usiné.</p>
 <h3>L'étalonnage</h3>
-<p>Les coefficients que j'avais calculés à partir des mesures des pièces ne donnaient rien d'exploitable. J'ai donc calé le modèle directement sur des enregistrements réels, et ça a fonctionné. Secoué à côté d'un accéléromètre du commerce, il le suit à 2 % RMS près, 5 % au pire, sur ±17 g. La fusée monte à environ 15 g.</p>
+<p>Les coefficients que j'avais calculés à partir des mesures des pièces ne donnaient rien d'exploitable. J'ai donc calé le modèle directement sur des enregistrements réels, et ça a fonctionné. Secoué à côté d'un accéléromètre de référence du commerce, le signal reconstruit le suit à 2 % RMS près, 5 % au maximum, sur toute l'étendue de ±17 g. L'accélération maximale sur la fusée est d'environ 15 g.</p>
 <h3>Les choix</h3>
 <p><b>Le matériau du ressort.</b> Le ressort final est usiné en POM-C, épaisseur 0,7 mm, dans un brut surfacé par PBMC, l'un des partenaires de l'association. Le POM-C flue moins sous charge constante, résiste mieux aux flexions répétées et ne craint pas l'huile, alors que le polycarbonate a tendance à fissurer sous contrainte au contact de nombreuses huiles. Une pièce usinée est aussi homogène, alors qu'une pièce imprimée a des couches qui jouent le rôle d'entailles.</p>
 <p><b>Des tolérances issues de la simulation.</b> J'ai mené une étude Ansys paramétrique des défauts de fabrication pour voir de combien ils décalent la réponse du ressort, et j'en ai tiré deux spécifications : un parallélisme de 0,02 mm entre les faces, mesuré ressort maintenu à plat, et un Ra de 0,8 µm.</p>
@@ -347,8 +356,9 @@ T["fr"].update(
     cn_img=("cnc-machine", "La fraiseuse CNC dans son caisson insonorisé, des pièces d'arbalète sur l'établi et le logiciel de pilotage à l'écran."),
 
     cd_h="LA CARTE QUE VOUS|AVEZ SCANNÉE", cd_label="La carte que vous avez scannée",
-    cd_ctx="Usinée dans une plaque d'aluminium sur cette même machine, finition brute. Le disque au centre est un ressort ortho-planaire, de la même famille que celui de l'accéléromètre.",
-    cd_body="Voici le programme de gravure que j'ai écrit pour le verso de votre carte, rejoué : <b>25 354 lignes de G-code</b>, un seul outil à graver à 90°.",
+    cd_ctx="Usinée dans une plaque d'aluminium sur ma fraiseuse CNC, finition brute. Le disque au centre est un ressort ortho-planaire, de la même famille que celui de l'accéléromètre.",
+    cd_body="Voici les parcours d'outil que j'ai programmés pour le verso de la carte, rejoués depuis le G-code : <b>25 354 lignes</b> sur cinq opérations, de la gravure monotrait au comparateur de crêtes.",
+    cd_labels=dict(pause="Pause", resume="Reprendre", done="M30, fin de programme", ops={"05": "Gravure, 0,05 mm de profondeur", "06": "Gravure, 0,075 mm de profondeur", "07": "Gravure, 0,10 mm de profondeur", "08": "Remplissages en V-carve", "09": "Comparateur de crêtes, fraise boule"}),
     cd_replay="Rejouer",
 
     am_h="AMBIANCE LUMIÈRE", am_label="Ambiance Lumière",
@@ -357,7 +367,7 @@ T["fr"].update(
     xp=[
         ("Ambiance Lumière, Alfortville", "JUILLET 2025 - SEPT. 2027", "Alternant ingénieur conception industrielle",
          ["Fabricant de luminaires architecturaux sur mesure, du prototype à la petite série.",
-          "54 projets de luminaires haut de gamme, dont 19 menés seul, du cahier des charges client aux plans de fabrication. Parmi eux, un luminaire de façade produit à 300 exemplaires avec des fournisseurs en France et en Asie, et un luminaire pour la campagne de Noël 2025 d'une maison de mode de luxe.",
+          "J'ai travaillé sur 54 projets de luminaires haut de gamme, dont 19 menés en autonomie, du cahier des charges client aux plans de fabrication. Parmi eux, un luminaire de façade produit à 300 exemplaires avec des fournisseurs en France et en Asie, et un luminaire pour la campagne de Noël 2025 d'une maison de mode de luxe.",
           "Mise en service de la fraiseuse CNC de l'entreprise et usinage de ses premières pièces.",
           "Luminaires pour Notre-Dame de Paris pendant sa restauration.",
           "Je conçois des outillages et des équipements de mesure sur mesure pour l'atelier. Un banc règle la distance entre une lentille et sa LED en tournant sa partie haute, et l'affiche sur des graduations gravées.",
@@ -374,7 +384,7 @@ T["fr"].update(
 
     ed_h="PARCOURS ET OUTILS",
     ed="""
-<p><b>ESILV, Paris-La Défense</b> : diplôme d'ingénieur, majeure Modélisation et mécanique numérique. De 2022 à 2027, en alternance depuis 2025. En 2027, neuf semaines de formation pratique au soudage à Dublin.</p>
+<p><b>ESILV, Paris-La Défense</b> : diplôme d'ingénieur, majeure Modélisation et mécanique numérique. De 2022 à 2027, en alternance depuis 2025. Prévu en 2027 : neuf semaines de formation pratique au soudage à Dublin.</p>
 <p>Je modélise sous SolidWorks et Fusion 360, et j'ai aussi travaillé sous CATIA, 3DEXPERIENCE et Onshape. Je programme la FAO sous Fusion 360, 3DEXPERIENCE et Vectric Aspire. Je fais du calcul par éléments finis sous Ansys et Abaqus, de la simulation thermique, je route des PCB sous KiCad, et j'écris en Python, MATLAB, C++ et C#.</p>
 <p>À l'atelier : fraisage CNC 3 et 4 axes, tournage et fraisage CNC et conventionnels, montages d'usinage, composites carbone, moulage résine, impression FDM et SLA, maintenance des machines.</p>
 <p>Français (langue maternelle), anglais C1 (TOEFL ITP 663/677), allemand (notions).</p>""",
@@ -433,7 +443,7 @@ def page(c):
   </div>
   <p class="avail">{c['avail']}</p>
   <nav class="links" aria-label="Contact"><a href="mailto:{EMAIL}">{c['email']}</a><a href="{LINKEDIN}">LinkedIn</a><a href="{p}{c['cvfile']}">{c['cv']}</a></nav>
-  <p class="jump">{c['jump']}</p>
+  <nav class="index" aria-label="{c['index_label']}"><ol>{''.join(f'<li><a href="#{i}"><b>{n}</b><span>{t}</span></a></li>' for i, n, t in c['index'])}</ol></nav>
 </header>
 
 <main>
@@ -531,8 +541,9 @@ def page(c):
   <div class="wrap inner">
     <div class="head"><h2 id="h-card">{L(c['cd_h'], track=0.5, label=c['cd_label'])}</h2><p class="ctx">{c['cd_ctx']}</p></div>
     <div>
-      <div class="plate"><canvas id="toolpath" data-src="{p}assets/data/verso-toolpath.json" role="img" aria-label="{'The engraving toolpath of the card back, drawn line by line.' if c['lang'] == 'en' else 'Le parcours de gravure du verso de la carte, tracé ligne à ligne.'}"></canvas></div>
-      <div class="dro"><span id="dro-xy" aria-hidden="true" style="font-variant-numeric:tabular-nums;font-size:.85rem"></span><button type="button" id="replay">{c['cd_replay']}</button></div>
+      <div class="plate"><canvas id="toolpath" data-src="{p}assets/data/verso-toolpath.json" data-labels="{html.escape(json.dumps(c['cd_labels'], ensure_ascii=False))}" role="img" aria-label="{'The engraving toolpath of the card back, drawn line by line.' if c['lang'] == 'en' else 'Le parcours de gravure du verso de la carte, tracé ligne à ligne.'}"></canvas></div>
+      <div class="prog" aria-hidden="true"><i id="prog"></i></div>
+      <div class="dro"><span class="dro-read" aria-hidden="true"><span id="dro-op"></span><span id="dro-xy"></span></span><span class="dro-btns"><button type="button" id="pause" aria-pressed="false" hidden>Pause</button><button type="button" id="replay">{c['cd_replay']}</button></span></div>
     </div>
     <p>{c['cd_body']}</p>
   </div>
