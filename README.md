@@ -148,3 +148,12 @@ Plain static HTML, CSS and a little JavaScript, no framework. English at the roo
 - Headings are drawn with the card's own ISOCP strokes. `docs/assets/data/isocp-card.json` holds 61 glyphs read back out of `design/v3/*_artwork.svg`: re-running `generate.py` with a stub `lettering` module records which string produced each text path, and each glyph's stroke count follows from the 71 strings on the card plus the rule that letters never overlap. The recovered cap height is 8.774 for Fusion's 8.775.
 - The card section replays `cam/gcode_check_v3/op1_05` to `op1_09` (the verso engraving), with the phone-number strokes removed.
 - `python3 site/build.py` writes `docs/index.html`, `docs/fr/index.html` and `docs/404.html`. `python3 site/images.py <photos> <uploads>` exports the WebP images (source photos stay out of the repo). `python3 site/cv.py && node site/print-cv.js` makes the CV PDFs.
+
+### CubeSat 3D model
+
+`docs/assets/models/cubesat.glb` comes from the Fusion OBJ export (not committed, 45 MB):
+
+    python3 site/cubesat3d.py Cubesat.obj site/cubesat3d/Cubesat.mtl cubesat-tex.glb --textures=site/cubesat3d/pcb
+    gltfpack -i cubesat-tex.glb -o docs/assets/models/cubesat.glb -cc -kn -km
+
+The KiCad renders in `site/cubesat3d/pcb/` are wrapped onto the PCB faces; each one's orientation is found by matching the board outline (the side board's is fixed by hand). three.js is self-hosted in `docs/assets/vendor/three` and only loads when someone presses "View in 3D".
