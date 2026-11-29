@@ -74,10 +74,10 @@ T = {
 "en": dict(
     lang="en", other="fr/", other_label="Français", other_lang="fr", prefix="",
     title="Gabriel Ghanem, mechanical design and manufacturing engineer",
-    desc="Final-year mechanical engineering student at ESILV and apprentice design engineer. Mechanical design, CNC machining, simulation and industrialisation: a CubeSat accelerometer, a REXUS experiment's tank, a reverse-draw crossbow. Looking for a permanent job from September 2027.",
+    desc="Final-year mechanical engineering student at ESILV and apprentice mechanical design engineer. Mechanical design, CNC machining, simulation and industrialisation: a CubeSat accelerometer, a REXUS experiment's tank, a reverse-draw crossbow. Looking for a permanent job from September 2027.",
     part="Part GG-2027-001, revision C",
     me_alt="Gabriel on a rooftop at sunset, between two of Léofly's rockets.",
-    lead="Final-year mechanical engineering student at ESILV, and apprentice industrial design engineer at Ambiance Lumière. I work on problems that span design and production, at both scales: the overall architecture of a system, and the tolerance, surface finish or fixture that decides whether it can be made.",
+    lead="Final-year mechanical engineering student at ESILV, and apprentice mechanical design engineer at Ambiance Lumière. I work on problems that span design and production, at both scales: the overall architecture of a system, and the tolerance, surface finish or fixture that decides whether it can be made.",
     avail="<strong>Looking for a permanent job (CDI) from September 2027</strong> in manufacturing, industrialisation or methods engineering, in the Paris area.",
     email="Email", cv="CV (PDF)", cvfile="assets/cv/gabriel-ghanem-cv-en.pdf",
     index_label="Projects",
@@ -162,8 +162,9 @@ T = {
 <h3>Decisions</h3>
 <p><b>One model drives everything.</b> The SolidWorks assembly is driven by a shared equations file, so changing one dimension updates every part that depends on it.</p>
 <p><b>Check before cutting aluminium.</b> Each new geometry was tested in POM-C or 3D printed before I machined it. The limbs are glass fibre; I prototyped them in POM.</p>
-<p><b>A simulator for the cocking mechanism.</b> I built it with help from AI: I can change the shape and position of the parts live and the kinematics update instantly, so I can try ideas without going back into CAD.</p>
+<p><b>A simulator for the cocking mechanism.</b> I built it with help from AI: I can change the shape and position of the parts live and the kinematics update instantly, so I can try ideas without going back into CAD. <a href="sim/crossbow-latch.html">Try the latch simulator</a>.</p>
 <p><b>Machining.</b> 32 parts in 6061, 7075 and 5052 aluminium, held by 120 fasteners. Adaptive toolpaths, multi-operation fixtures, minimum-quantity lubrication.</p>""",
+    xb_sim=("Try the latch simulator", "Cock, return and fire the latch, then run the tolerance tests. Runs in the browser.", "The crossbow's latch in the simulator: slider plate, nut, sear and trigger in side view."),
     xb_more=(("crossbow-cam", "A machined aluminium cam with its bearing, held in the hand.", "A cam, straight off the machine."),
              ("crossbow-top", "The prototype seen from above on the bench.", "From above: the limbs point back."),
              ("crossbow-lever", "The green printed cocking lever in use.", "The cocking lever.")),
@@ -199,10 +200,10 @@ T = {
     cd_replay="Replay",
 
     am_h="AMBIANCE LUMIÈRE", am_label="Ambiance Lumière",
-    am_ctx="Apprentice industrial design engineer (work-study), July 2025 to September 2027. A maker of custom architectural lighting in Alfortville, from prototype to small series.",
+    am_ctx="Mechanical design engineer (apprentice), July 2025 to September 2027. A maker of custom architectural lighting in Alfortville, from prototype to small series.",
     ws="<p><b>Pôle Léonard de Vinci</b>: workshop and lab assistant, part-time, 2023 to 2024. I maintained the workshop's machine tools, installed safety devices and wrote technical documentation.</p>",
     xp=[
-        ("Ambiance Lumière, Alfortville", "JULY 2025 - SEPT. 2027", "Industrial design engineer, work-study",
+        ("Ambiance Lumière, Alfortville", "JULY 2025 - SEPT. 2027", "Mechanical design engineer (apprentice)",
          ["A maker of custom architectural lighting, from prototype to small series.",
           "I worked on 54 high-end luminaire projects and managed 19 of them independently, from the client's brief to the manufacturing drawings. Among them, a façade luminaire made 300 times with suppliers in France and Asia, and a luminaire for a luxury fashion house's 2025 Christmas campaign.",
           "Commissioned the company's CNC mill and machined its first parts.",
@@ -325,8 +326,9 @@ T["fr"].update(
 <h3>Les choix</h3>
 <p><b>Un seul modèle pilote tout.</b> L'assemblage SolidWorks est piloté par un fichier d'équations partagé : changer une cote met à jour toutes les pièces qui en dépendent.</p>
 <p><b>Vérifier avant d'usiner l'aluminium.</b> Chaque nouvelle géométrie a été testée en POM-C ou imprimée en 3D avant l'usinage. Les branches sont en fibre de verre, prototypées en POM.</p>
-<p><b>Un simulateur du mécanisme d'armement.</b> Je l'ai développé avec l'aide de l'IA : je modifie en direct la forme et la position des pièces, la cinématique se met à jour instantanément, et je teste des idées sans retourner dans la CAO.</p>
+<p><b>Un simulateur du mécanisme d'armement.</b> Je l'ai développé avec l'aide de l'IA : je modifie en direct la forme et la position des pièces, la cinématique se met à jour instantanément, et je teste des idées sans retourner dans la CAO. <a href="../sim/crossbow-latch.html" hreflang="en">Essayer le simulateur de gâchette</a> (en anglais).</p>
 <p><b>L'usinage.</b> 32 pièces en aluminium 6061, 7075 et 5052, assemblées par 120 éléments de visserie. Parcours adaptatifs, montages multi-opérations, lubrification MQL.</p>""",
+    xb_sim=("Essayer le simulateur de gâchette", "Armer, ramener et tirer, puis lancer les tests de tolérance. Dans le navigateur, en anglais.", "La gâchette de l'arbalète dans le simulateur : plaque coulissante, noix, gâchette et détente en vue de côté."),
     xb_more=(("crossbow-cam", "Une came en aluminium usinée, avec son roulement, tenue dans la main.", "Une came, à la sortie de la machine."),
              ("crossbow-top", "Le prototype vu de dessus sur l'établi.", "Vue de dessus : les branches pointent vers l'arrière."),
              ("crossbow-lever", "Le levier d'armement vert imprimé, en cours d'utilisation.", "Le levier d'armement.")),
@@ -495,7 +497,9 @@ def page(c):
     <input type="range" min="0" max="100" value="50" aria-label="{html.escape(c['xb_range'])}">
     <span class="line" aria-hidden="true"></span>
   </div>
-  <div class="prose">{fold(c['xb_body'])}</div>
+  <div class="prose">{fold(c['xb_body'])}
+    <a class="simcard" href="{p}sim/crossbow-latch.html"{' hreflang="en"' if c['lang'] == 'fr' else ''}>{img("crossbow-sim", c['xb_sim'][2], "(min-width: 1000px) 40vw, 100vw", prefix=p)}<span><b>{c['xb_sim'][0]}</b>{c['xb_sim'][1]}</span></a>
+  </div>
   <div class="media" style="grid-column:1/-1"><div class="strip" tabindex="0" role="group" aria-label="Photos">{''.join(S(n, a, cp) for n, a, cp in c['xb_more'])}</div></div>
 </section>
 

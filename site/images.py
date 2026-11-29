@@ -26,6 +26,7 @@ IMAGES = {
     "crossbow-proto":  (SRC / "03-crossbow/2-proto-front.webp", None, (490,)),
     "crossbow-cam":    (SRC / "03-crossbow/3-cam.webp", (0, 60, 709, 945), (480, 709)),
     "crossbow-top":    (SRC / "03-crossbow/4-proto-top.webp", (0, 190, 709, 720), (480, 709)),
+    "crossbow-sim":    (UP / "sim-latch.png", None, (640, 1100)),
     "crossbow-lever":  (SRC / "03-crossbow/5-lever.webp", (0, 120, 709, 945), (480, 709)),
     "hook-deployed":   (UP / "87f2da8de536e18cd5def6a3f862a54a.png", (40, 300, 1320, 1961), (480, 960)),
     "hook-folded":     (UP / "b5130b8e2caeb78f328fd56872b955d5.png", None, (480, 960)),

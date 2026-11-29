@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crossbow latch simulator, Gabriel Ghanem</title>
+<meta name="description" content="Interactive 2D simulator of the latch on Gabriel Ghanem's reverse-draw crossbow: cock, return and fire the mechanism, and run the tolerance tests.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>@font-face { font-family: "Atkinson Next"; src: url("../assets/fonts/atkinson-next.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }</style>
+<style>
+/* Layout idea: a drawing board on the left that is the whole job, a narrow instrument column on the right. */
+:root {
+  --bg: #f1f3ef; --panel: #ffffff; --ink: #1b2422; --muted: #66706c; --line: #d3d8d2; --accent: #1f5fbf;
+  --good: #1c8a4a; --bad: #c62f2f; --warn: #a96a08;
+  --grid: #e3e7e1; --grid2: #cdd3cc; --free: #eef1ec;
+  --nut: #aab2ae; --nut-edge: #47504c; --plate: rgba(76,175,42,.28); --plate-edge: #2f8f14; --pin: #7a2bbd; --string: #f2591a; --track: rgba(40,170,170,.22); --sear: rgba(92,98,214,.55); --trigger: rgba(196,38,186,.4); --bush: #d9a441;
+  --sans: "Atkinson Next", "Segoe UI", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111514; --panel: #191f1d; --ink: #e6ebe8; --muted: #8f9a95; --line: #2c3431; --accent: #6ea8ff;
+    --good: #4cc47d; --bad: #ff6b6b; --warn: #e0a030;
+    --grid: #1a211f; --grid2: #27302e; --free: #202725;
+    --nut: #5c6562; --nut-edge: #c3ccc8; --plate: rgba(110,210,70,.2); --plate-edge: #7bd24f; --pin: #b57bf0; --string: #ff7a3d; --track: rgba(60,200,200,.17); --sear: rgba(125,132,255,.5); --trigger: rgba(230,90,220,.38); --bush: #e0b25a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111514; --panel: #191f1d; --ink: #e6ebe8; --muted: #8f9a95; --line: #2c3431; --accent: #6ea8ff;
+  --good: #4cc47d; --bad: #ff6b6b; --warn: #e0a030;
+  --grid: #1a211f; --grid2: #27302e; --free: #202725;
+  --nut: #5c6562; --nut-edge: #c3ccc8; --plate: rgba(110,210,70,.2); --plate-edge: #7bd24f; --pin: #b57bf0; --string: #ff7a3d; --track: rgba(60,200,200,.17); --sear: rgba(125,132,255,.5); --trigger: rgba(230,90,220,.38); --bush: #e0b25a;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans); display: grid; grid-template-rows: auto 1fr; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input[type="number"], input[type="text"], select, textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; min-width: 0; }
+header { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+header h1 { font-size: 16px; font-weight: 600; margin: 0 6px 0 0; letter-spacing: .01em; }
+header .cfg { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#cfg-select { max-width: 240px; } #cfg-name { width: 220px; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 390px; min-height: 0; }
+.board { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; min-height: 0; min-width: 0; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+.seg { display: inline-flex; } .seg button { border-radius: 0; margin-left: -1px; } .seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .seg button:last-child { border-radius: 0 6px 6px 0; } [hidden] { display: none !important; }
+.tools .hint { color: var(--muted); font-size: 12px; flex: 1 1 260px; }
+#cursor { font: 12px var(--mono); color: var(--muted); margin-left: auto; white-space: nowrap; }
+.stagewrap { position: relative; min-height: 0; }
+#stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.verdict { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); border-left: 5px solid var(--line); background: var(--panel); font-weight: 500; }
+.verdict.good { border-left-color: var(--good); color: var(--good); } .verdict.bad { border-left-color: var(--bad); color: var(--bad); }
+.transport { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px 16px; background: var(--panel); border-top: 1px solid var(--line); }
+.transport label { display: flex; align-items: center; gap: 8px; }
+.transport .travel { flex: 1 1 240px; } .transport .travel input { flex: 1; direction: rtl; accent-color: var(--accent); }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+aside { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; min-height: 0; }
+section { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+section h3 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 8px; }
+h4 { font-size: 13px; font-weight: 600; margin: 12px 0 6px; }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); font-size: 12px; white-space: nowrap; }
+.pill.good { border-color: var(--good); color: var(--good); } .pill.bad { border-color: var(--bad); color: var(--bad); } .pill.warn { border-color: var(--warn); color: var(--warn); }
+dl.read { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0; } dl.read dt { color: var(--muted); } dl.read dd { margin: 0; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+#map { width: 100%; height: 210px; display: block; border-radius: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin-top: 6px; } .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.hint { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+label.f { display: grid; grid-template-columns: 1fr 74px 26px; align-items: center; gap: 4px; font-size: 13px; } label.f span { color: var(--muted); } label.f em { font-style: normal; color: var(--muted); font-size: 11px; } label.f select { grid-column: 2 / 4; width: 100%; } label.f:has(select) { grid-template-columns: 62px 1fr; }
+label.c { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 12px; } th { text-align: left; font-weight: 500; color: var(--muted); padding: 3px 4px; } td { padding: 3px 4px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+table.pins input[type="number"] { width: 54px; } table.pins input[type="text"] { width: 100%; } .tag { color: var(--muted); font-size: 11px; } button.x { padding: 0 7px; }
+.scroll { overflow-x: auto; }
+.tol { display: grid; gap: 2px; width: 154px; margin-top: 8px; } .tol i { aspect-ratio: 1; border-radius: 2px; } .tol i.ok { background: var(--good); } .tol i.no { background: var(--bad); opacity: .75; } .tol i.mid { outline: 2px solid var(--ink); outline-offset: -2px; }
+.sweep { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; margin-top: 8px; } .sweep i { height: 18px; border-radius: 2px; } .sweep i.ok { background: var(--good); } .sweep i.no { background: var(--bad); opacity: .75; } .sweep i.none { background: var(--muted); opacity: .45; } .sweep i.mid { outline: 2px solid var(--ink); outline-offset: -2px; }
+.sweepax { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--muted); margin-top: 3px; }
+#events { margin: 0; padding: 0; list-style: none; font-size: 12px; } #events li { padding: 2px 0; } #events b { font: 500 12px var(--mono); display: inline-block; width: 44px; color: var(--muted); }
+textarea { width: 100%; resize: vertical; }
+#flash { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 8px; max-width: min(520px, calc(100% - 32px)); z-index: 5; }
+details summary { cursor: pointer; color: var(--muted); } details ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; }
+@media (max-width: 960px) { body { display: block; height: auto; } main { display: block; } .board { height: 78vh; min-height: 480px; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+/* public demo */
+header .cfg, .seg[aria-label="Mode"], #edit-tools, #b-all { display: none !important; }
+aside section:has(#params), aside section:has(#notes), aside section:has(#cfg-copy) { display: none; }
+.tools .hint { font-size: 0; } .tools .hint::after { content: "Drag the green plate to move the slider, drag empty space to pan, wheel or pinch to zoom."; font-size: 12px; }
+.demo-intro { margin: 0; color: var(--muted); flex: 1 1 320px; }
+.demo-back { margin-left: auto; color: var(--accent); font-weight: 500; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Crossbow latch simulator</h1>
+  <p class="demo-intro">I wrote this to design the latch of my reverse-draw crossbow without going back into CAD for every idea. Press <b>Play full cycle</b>, or drag the green slider plate.</p>
+  <a class="demo-back" href="../#crossbow">Back to the portfolio</a>
+  <div class="cfg">
+    <label for="cfg-select" class="hint" style="margin:0">Configuration</label>
+    <select id="cfg-select"></select>
+    <input type="text" id="cfg-name" aria-label="Configuration name">
+    <button type="button" id="cfg-dup">Duplicate</button>
+    <button type="button" id="cfg-del">Delete</button>
+    <button type="button" id="undo" title="Ctrl+Z">Undo</button>
+    <button type="button" id="redo" title="Ctrl+Shift+Z">Redo</button>
+  </div>
+</header>
+<main>
+  <div class="board">
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Mode">
+        <button type="button" data-mode="run" aria-pressed="true">Run</button>
+        <button type="button" data-mode="edit" aria-pressed="false">Edit shapes</button>
+      </div>
+      <span id="edit-tools" hidden>
+        <span class="seg" role="group" aria-label="What to edit">
+          <button type="button" data-target="nut" aria-pressed="true">Nut</button>
+          <button type="button" data-target="sear" data-needs="sear" aria-pressed="false">Sear</button>
+          <button type="button" data-target="trigger" data-needs="trigger" aria-pressed="false">Trigger</button>
+          <button type="button" data-target="bush" data-needs="bush" aria-pressed="false">Bushings</button>
+          <button type="button" data-target="plate" aria-pressed="false">Slider plate</button>
+          <button type="button" data-target="pins" aria-pressed="false">Pins and string</button>
+          <button type="button" data-target="tracks" aria-pressed="false">Tracks</button>
+        </span>
+      </span>
+      <button type="button" id="b-home">Fit view</button>
+      <button type="button" id="b-ref" aria-pressed="true" title="Dashed outline of the nut as exported from CAD">CAD nut outline</button>
+      <span class="hint">Run: drag the green plate to move the slider, drag empty space to pan, wheel to zoom. Edit: drag a square, double-click an edge to add a point, right-click a point to remove it, Shift-drag a point to move the whole shape.</span>
+      <span id="cursor" class="mono"></span>
+    </div>
+    <div class="stagewrap"><canvas id="stage" aria-label="Side view of nut, slider, rods and string"></canvas></div>
+    <p id="verdict" class="verdict" role="status"></p>
+    <div class="transport">
+      <button type="button" id="b-reset">Reset</button>
+      <button type="button" id="b-cock">Cock (slider back)</button>
+      <button type="button" id="b-return">Return (slider forward)</button>
+      <button type="button" id="b-fire">Fire</button>
+      <button type="button" id="b-cycle" class="primary">Play full cycle</button>
+      <label class="travel" for="travel"><span>Slider travel from rear stop</span><input type="range" id="travel" min="0" max="40" step="0.1" value="40"><span class="mono"><span id="t-val">40.0</span> mm</span></label>
+      <label for="speed">Speed <select id="speed"><option value="4">slow</option><option value="12" selected>normal</option><option value="40">fast</option></select></label>
+    </div>
+  </div>
+  <aside>
+    <section>
+      <h3>Now</h3>
+      <div class="pills"><span id="p-sear" class="pill"></span><span id="p-hold" class="pill"></span><span id="p-act" class="pill"></span></div>
+      <dl class="read">
+        <dt>Nut angle (0 = latched, + = open)</dt><dd id="r-th"></dd>
+        <dt>Sear / trigger angle</dt><dd id="r-parts"></dd>
+        <dt>Closest rod or bushing to nut</dt><dd id="r-gap"></dd>
+        <dt>String centre (x, y)</dt><dd id="r-str"></dd>
+        <dt>String behind its furthest-back point</dt><dd id="r-over"></dd>
+        <dt>Slider pushing the nut, angle off the axis line</dt><dd id="r-push"></dd>
+      </dl>
+    </section>
+    <section>
+      <h3>Where the nut is allowed to be</h3>
+      <canvas id="map" aria-label="Map of nut angle against slider travel"></canvas>
+      <div class="legend"><span><i style="background:var(--pin)"></i>a rod or bushing would be inside the nut</span><span><i style="background:var(--string)"></i>the string, carried in the hook, would be inside the nut</span><span><i style="background:var(--accent);opacity:.3"></i>angles the tilts forbid</span></div>
+      <p class="hint">Across: slider travel in mm, rear stop on the right. Up: nut angle. The dark line is the cocking stroke, the green line the return. A design works when a path exists from the right edge to the latch line (dashed) at the rear stop that stays out of the colours, with the string ending up behind the claw.</p>
+    </section>
+    <section>
+      <h3>Tests</h3>
+      <div class="row" style="margin-top:0"><button type="button" id="b-test">Test this configuration</button><button type="button" id="b-all">Compare all configurations</button></div>
+      <div id="test-out" class="scroll"></div>
+      <h4>Tolerance of the nut axis position</h4>
+      <div class="row" style="margin-top:0"><label for="tol-range">Range &plusmn; <select id="tol-range"><option value="0.3">0.3 mm</option><option value="0.6" selected>0.6 mm</option><option value="1.2">1.2 mm</option></select></label><button type="button" id="b-tol">Run 49 cycles</button></div>
+      <div id="tol-out"></div>
+      <h4>Where the slider's rear stop may sit</h4>
+      <div class="row" style="margin-top:0"><button type="button" id="b-sweep">Sweep the rear stop</button></div>
+      <div id="sweep-out"></div>
+    </section>
+    <section>
+      <h3>Parameters</h3>
+      <div id="params"></div>
+    </section>
+    <section>
+      <h3>Notes for this configuration</h3>
+      <textarea id="notes" rows="3" aria-label="Notes"></textarea>
+    </section>
+    <section>
+      <h3>What happened</h3>
+      <ul id="events"></ul>
+      <p class="hint">The number is the slider travel in mm when it happened.</p>
+    </section>
+    <section>
+      <h3>Keep or move your work</h3>
+      <div class="row" style="margin-top:0"><button type="button" id="cfg-copy">Copy JSON</button><button type="button" id="cfg-paste">Paste JSON</button><button type="button" id="dxf-nut">Copy nut as DXF</button><button type="button" id="dxf-plate">Copy plate as DXF</button><button type="button" id="dxf-bush" data-needs="bush">Copy bushing as DXF</button></div>
+      <div id="io" hidden><textarea id="io-text" rows="4" aria-label="Configuration JSON"></textarea><div class="row"><button type="button" id="io-load">Add as a new configuration</button></div></div>
+      <div class="row"><button type="button" id="cfg-cad">Restore this one's geometry from CAD</button><button type="button" id="cfg-restore">Add the three starting configurations again</button></div>
+      <p class="hint">Configurations are saved in this browser only. Use Copy JSON to keep one somewhere safe or send it. DXF text goes into a .dxf file; coordinates are in mm from the nut axis (nut), the lower rod (plate) or the bushing's own rod with x along the track (bushing), in the CAD orientation.</p>
+    </section>
+    <section>
+      <details>
+        <summary>What this model does and leaves out</summary>
+        <ul>
+          <li>2D side view through the nut. x points rearward, y up, origin at the nut axis as exported.</li>
+          <li>Parts are rigid. Friction appears in one rule only: a pivoting part turns under a push only if the push is more than atan(friction) off the line to its axis. Below that it wedges. There is no sliding friction, galling or deflection.</li>
+          <li>Who gives way in a contact: slider and frame parts, then the string, then the nut, then the sear, then the trigger. A part that cannot give way (stop reached, wedged, or blocked by the part behind it) stops the one pushing it.</li>
+          <li>The slider plates sit outboard of the nut, so only the string, bushings and the pins marked "hits nut" touch it. Bushings turn with their track, or with the plate if you choose that.</li>
+          <li>The string is pulled forward hard and weakly returned to its height. It never runs further forward than where the slider picked it up.</li>
+          <li>With real sear and trigger parts, their springs and stops are assumptions you can change. Fire pulls the trigger to the set angle. Without them, the sear is a one-way stop at the latch angle.</li>
+          <li>The tilts are idealised: between two travel positions, on the cocking stroke only, they hold the nut open to at least the set angle and release the sear or trigger.</li>
+        </ul>
+      </details>
+    </section>
+  </aside>
+</main>
+<div id="flash" role="status" hidden></div>
+<script>var GEOM = {"nut":[[-2.303,-5.641],[-2.298,-6.319],[-2.271,-6.427],[-2.221,-6.527],[-2.061,-6.682],[-1.849,-6.751],[-1.396,-6.776],[-0.942,-6.771],[-0.489,-6.735],[-0.04,-6.669],[0.404,-6.572],[0.84,-6.446],[1.267,-6.291],[1.682,-6.108],[2.084,-5.897],[2.471,-5.66],[2.842,-5.397],[3.193,-5.11],[3.525,-4.799],[3.835,-4.467],[4.122,-4.116],[4.385,-3.745],[4.622,-3.358],[4.832,-2.956],[5.015,-2.54],[5.17,-2.113],[5.296,-1.677],[5.392,-1.233],[5.458,-0.784],[5.493,-0.331],[5.499,0.123],[3.999,0.089],[3.939,2.761],[3.881,2.984],[3.73,3.157],[-3.031,5.934],[-3.266,6.046],[-3.487,6.185],[-3.69,6.348],[-3.873,6.534],[-4.033,6.74],[-4.168,6.963],[-4.277,7.2],[-4.357,7.448],[-4.408,7.703],[-4.429,7.963],[-4.42,8.224],[-4.381,8.482],[-4.313,8.733],[-4.216,8.975],[-4.091,9.204],[-3.941,9.417],[-3.625,9.775],[-3.507,9.958],[-3.418,10.156],[-3.358,10.365],[-3.328,10.58],[-3.33,10.797],[-3.364,11.011],[-3.427,11.219],[-3.588,11.59],[-3.767,11.747],[-3.998,11.803],[-4.229,11.746],[-4.574,11.547],[-4.902,11.322],[-5.211,11.071],[-5.499,10.796],[-5.764,10.5],[-6.005,10.183],[-6.22,9.848],[-6.408,9.497],[-6.567,9.132],[-6.697,8.756],[-6.796,8.37],[-7.283,4.83],[-4.278,-3.158],[-3.73,-3.408],[-3.479,-3.574],[-3.246,-3.765],[-3.033,-3.979],[-2.844,-4.214],[-2.68,-4.467],[-2.543,-4.735],[-2.417,-5.08]],"slider":[[-7.705,26.501],[-8.267,26.247],[-8.764,25.884],[-9.177,25.426],[-9.487,24.894],[-9.6,24.607],[-11.582,15.805],[-11.654,15.201],[-11.644,14.897],[-11.531,14.3],[-11.301,13.738],[-2.917,-1.934],[-2.72,-2.203],[-2.254,-2.678],[-1.706,-3.056],[-1.097,-3.324],[-0.448,-3.471],[-0.116,-3.498],[0.217,-3.493],[0.874,-3.389],[1.499,-3.163],[2.071,-2.822],[2.567,-2.379],[2.971,-1.85],[3.268,-1.254],[3.446,-0.613],[3.5,0.05],[3.427,0.711],[3.23,1.347],[3.088,1.648],[-0.761,8.858],[-0.841,8.984],[-1.051,9.193],[-1.53,9.424],[-1.916,9.693],[-2.079,9.863],[-2.329,10.262],[-2.411,10.483],[-2.483,10.948],[-2.429,11.416],[-2.253,11.852],[-2.36,12.499],[-2.344,13.155],[-2.29,13.479],[-2.093,14.105],[-1.782,14.683],[-1.369,15.193],[-0.869,15.616],[-0.297,15.939],[0.324,16.15],[2.092,16.413],[2.136,16.822],[2.068,17.034],[2.001,17.123],[1.816,17.246],[1.297,17.392],[0.937,17.622],[0.655,17.943],[0.476,18.33],[0.413,18.753],[0.428,18.966],[0.715,21.037],[0.834,21.447],[0.935,21.635],[1.213,21.959],[1.384,22.088],[1.772,22.268],[2.194,22.33],[2.568,22.31],[2.727,22.335],[3.015,22.474],[3.133,22.583],[3.295,22.859],[3.339,23.177],[3.314,23.335],[3.258,23.486],[3.065,23.742],[2.789,23.904],[-5.883,26.527],[-6.488,26.644],[-7.104,26.636]],"pinLower":[-1.866,-11.0],"pinUpperLocal":[-5.755,10.78],"string":[0.048,7.76],"searPivot":[9.103,-2.687],"sear":[[11.264,-5.793],[11.413,-5.897],[11.659,-6.163],[11.818,-6.489],[11.877,-6.847],[11.898,-8.089],[12.089,-8.178],[13.076,-7.819],[13.213,-7.753],[13.334,-7.66],[13.433,-7.545],[13.508,-7.411],[13.554,-7.266],[13.569,-7.114],[13.569,-6.177],[13.554,-5.786],[13.508,-5.397],[13.432,-5.014],[13.326,-4.637],[13.191,-4.27],[13.028,-3.915],[12.838,-3.573],[12.621,-3.247],[12.38,-2.94],[12.115,-2.652],[3.73,5.784],[3.274,6.16],[2.754,6.439],[2.19,6.611],[1.897,6.654],[-2.322,6.655],[-2.899,6.54],[-3.442,6.315],[-3.695,6.163],[-4.149,5.79],[-4.522,5.336],[-4.8,4.817],[-4.97,4.254],[-5.028,3.669],[-5.028,2.854],[-4.829,2.686],[-3.916,2.766],[-3.721,2.768],[-3.527,2.739],[-3.34,2.68],[-3.165,2.593],[-3.005,2.48],[-2.866,2.343],[-2.749,2.186],[-2.658,2.012],[-2.595,1.827],[-2.563,1.634],[-2.56,1.438],[-2.588,1.244],[-2.739,0.787],[-2.804,0.508],[-2.841,0.224],[-2.829,-0.347],[-2.78,-0.629],[-2.599,-1.171],[-2.468,-1.425],[-2.134,-1.889],[-1.714,-2.277],[-1.226,-2.573],[-0.688,-2.766],[10.928,-5.655]],"triggerPivot":[29.9,-11.0],"trigger":[[-2.617,-46.993],[-2.567,-47.474],[-2.404,-47.928],[-2.137,-48.331],[-1.781,-48.657],[-1.357,-48.889],[-0.889,-49.012],[-0.406,-49.019],[0.064,-48.911],[0.495,-48.693],[1.475,-48.019],[2.437,-47.32],[4.305,-45.848],[6.094,-44.282],[7.8,-42.625],[9.419,-40.883],[10.945,-39.059],[11.672,-38.118],[13.052,-36.181],[14.33,-34.176],[15.503,-32.107],[16.567,-29.981],[17.52,-27.802],[18.36,-25.577],[18.24,-24.46],[15.897,-22.363],[14.431,-20.866],[13.044,-19.293],[11.462,-17.328],[10.369,-16.316],[9.203,-15.387],[7.971,-14.548],[6.236,-13.502],[5.962,-13.229],[5.71,-12.884],[5.446,-12.278],[5.365,-11.851],[5.352,-11.473],[5.56,-9.68],[5.623,-8.147],[5.485,-5.609],[5.622,-4.899],[5.851,-4.474],[6.175,-4.116],[10.8,-0.106],[10.916,1.517],[10.881,1.692],[10.291,2.083],[5.544,1.122],[5.301,1.088],[4.81,1.111],[4.34,1.253],[3.918,1.505],[3.571,1.852],[3.021,2.621],[2.518,3.108],[2.237,3.316],[1.625,3.655],[1.299,3.783],[0.963,3.882],[0.272,3.991],[-0.079,3.999],[-0.774,3.924],[-1.446,3.729],[-2.074,3.42],[-2.365,3.226],[-2.891,2.764],[-3.329,2.218],[-3.664,1.604],[-3.79,1.278],[-3.955,0.598],[-3.999,-0.101],[-8.997,-0.226],[-9.041,1.516],[-9.156,1.72],[-9.31,1.759],[-10.082,1.638],[-10.458,1.533],[-11.18,1.235],[-11.522,1.045],[-12.155,0.588],[-12.71,0.038],[-13.172,-0.592],[-13.53,-1.286],[-13.668,-1.652],[-13.855,-2.41],[-13.903,-2.798],[-13.922,-3.188],[-13.866,-3.967],[-13.691,-4.728],[-13.559,-5.096],[-13.211,-5.795],[-12.758,-6.432],[-12.496,-6.722],[-11.908,-7.236],[-10.576,-8.02],[-3.091,-17.475],[-2.385,-17.729],[-1.721,-18.079],[-0.832,-18.767],[-0.25,-19.4],[-0.057,-19.497],[0.138,-19.505],[1.051,-21.663],[1.62,-23.387],[1.859,-24.263],[2.068,-25.146],[2.391,-26.933],[2.589,-28.737],[2.641,-29.644],[2.649,-31.459],[2.53,-33.271],[2.286,-35.07],[2.116,-35.962],[1.685,-37.726],[1.423,-38.595],[1.131,-39.455],[0.504,-41.032],[-0.241,-42.6],[-0.833,-43.683],[-2.369,-46.066],[-2.549,-46.515]],"bushUpper":[[-10.46,0.748],[-10.543,0.459],[-10.596,0.163],[-10.619,-0.137],[-10.612,-0.438],[-10.576,-0.736],[-10.509,-1.029],[-10.413,-1.314],[-10.29,-1.588],[-10.139,-1.849],[-9.964,-2.093],[-9.764,-2.318],[-9.544,-2.522],[-9.304,-2.703],[-9.046,-2.859],[-8.775,-2.989],[-8.492,-3.09],[-8.2,-3.163],[-7.903,-3.206],[-7.602,-3.22],[-7.302,-3.203],[-7.005,-3.156],[-6.714,-3.08],[-6.433,-2.975],[-6.163,-2.842],[-5.908,-2.683],[-5.774,-2.571],[-5.661,-2.438],[-5.573,-2.287],[-5.513,-2.123],[-5.492,-2.007],[-5.278,-1.821],[-5.115,-1.635],[-4.975,-1.431],[-4.861,-1.211],[-4.774,-0.979],[-4.716,-0.739],[-4.687,-0.493],[-4.689,-0.245],[-4.72,0.0],[-4.78,0.24],[-4.869,0.472],[-4.985,0.69],[-5.126,0.893],[-5.291,1.078],[-5.477,1.241],[-5.682,1.381],[-5.901,1.495],[-6.133,1.582],[-6.374,1.64],[-8.935,2.098],[-9.104,2.113],[-9.273,2.1],[-9.437,2.058],[-9.592,1.99],[-9.734,1.896],[-9.857,1.78],[-10.046,1.546],[-10.21,1.294],[-10.349,1.027]],"bushLower":[[-0.664,-13.749],[-0.388,-13.611],[-0.127,-13.445],[0.115,-13.253],[0.336,-13.038],[0.534,-12.801],[0.706,-12.544],[0.851,-12.272],[0.968,-11.986],[1.054,-11.689],[1.109,-11.385],[1.133,-11.077],[1.125,-10.769],[1.086,-10.462],[1.015,-10.162],[0.913,-9.87],[0.782,-9.59],[0.623,-9.325],[0.438,-9.078],[0.228,-8.852],[-0.004,-8.648],[-0.256,-8.469],[-0.524,-8.317],[-0.807,-8.193],[-1.102,-8.099],[-1.404,-8.036],[-1.711,-8.004],[-2.02,-8.004],[-2.327,-8.036],[-2.63,-8.099],[-2.924,-8.193],[-3.207,-8.317],[-3.476,-8.469],[-3.728,-8.648],[-3.96,-8.852],[-4.169,-9.078],[-4.355,-9.325],[-4.514,-9.59],[-4.645,-9.87],[-4.746,-10.162],[-4.817,-10.462],[-4.857,-10.769],[-4.865,-11.077],[-4.841,-11.385],[-4.785,-11.689],[-4.699,-11.986],[-4.583,-12.272],[-4.438,-12.544],[-4.265,-12.801],[-4.067,-13.038],[-3.846,-13.253],[-3.604,-13.445],[-3.343,-13.611],[-3.067,-13.749],[-2.778,-13.858],[-2.479,-13.937],[-2.174,-13.984],[-1.866,-14.0],[-1.557,-13.984],[-1.252,-13.937],[-0.953,-13.858]]};</script>
+<script>/* Nut / slider latch simulator engine. Units: mm, degrees.
+   Frame: x points rearward (front of the crossbow is -x), y up, origin at the CAD nut axis.
+   Nut angle th: 0 = CAD latched pose, positive = firing direction (claw drops forward).
+   Who gives way in a contact: frame and slider parts > string > nut > sear > trigger.
+   A part gives way only if it is free to (stops, parts behind it) and the push is not inside the friction angle. */
+(function (root) {
+  'use strict';
+  var DEG = Math.PI / 180, TOL = 0.004;
+
+  // ---------- geometry ----------
+  function polySD(poly, x, y) {
+    var n = poly.length, best = 1e30, bx = 0, by = 0, bi = 0, inside = false;
+    for (var i = 0, j = n - 1; i < n; j = i++) {
+      var ax = poly[j][0], ay = poly[j][1], ex = poly[i][0] - ax, ey = poly[i][1] - ay;
+      var l2 = ex * ex + ey * ey, t = l2 > 0 ? ((x - ax) * ex + (y - ay) * ey) / l2 : 0;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      var cx = ax + t * ex, cy = ay + t * ey, d2 = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+      if (d2 < best) { best = d2; bx = cx; by = cy; bi = j; }
+      if ((poly[i][1] > y) !== (ay > y) && x < (ax - poly[i][0]) * (y - poly[i][1]) / (ay - poly[i][1]) + poly[i][0]) inside = !inside;
+    }
+    var d = Math.sqrt(best), nx, ny;
+    if (d > 1e-7) {
+      nx = (x - bx) / d; ny = (y - by) / d;
+      if (inside) { nx = -nx; ny = -ny; }
+    } else {
+      var a = poly[bi], b = poly[(bi + 1) % n], ex2 = b[0] - a[0], ey2 = b[1] - a[1], l = Math.hypot(ex2, ey2) || 1;
+      nx = ey2 / l; ny = -ex2 / l;
+    }
+    return { d: inside ? -d : d, nx: nx, ny: ny, cx: bx, cy: by };
+  }
+  function polyInside(poly, x, y) { // cheap test used before the full distance
+    var inside = false;
+    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      var yi = poly[i][1], yj = poly[j][1];
+      if ((yi > y) !== (yj > y) && x < (poly[j][0] - poly[i][0]) * (y - yi) / (yj - yi) + poly[i][0]) inside = !inside;
+    }
+    return inside;
+  }
+  function polyArea(p) { var a = 0; for (var i = 0, j = p.length - 1; i < p.length; j = i++) a += p[j][0] * p[i][1] - p[i][0] * p[j][1]; return a / 2; }
+  function ensureCCW(p) { if (p && polyArea(p) < 0) p.reverse(); return p; }
+  function pathLen(p) { var c = [0]; for (var i = 1; i < p.length; i++) c.push(c[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return c; }
+  function pathAt(p, cum, s) {
+    if (s <= 0) return [p[0][0], p[0][1]];
+    var n = p.length; if (s >= cum[n - 1]) return [p[n - 1][0], p[n - 1][1]];
+    var i = 1; while (cum[i] < s) i++;
+    var f = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1);
+    return [p[i - 1][0] + f * (p[i][0] - p[i - 1][0]), p[i - 1][1] + f * (p[i][1] - p[i - 1][1])];
+  }
+  function pathDir(p, pt) { // direction of travel (rear to front) of the path segment nearest to pt
+    var best = 1e30, dir = [-1, 0];
+    for (var i = 1; i < p.length; i++) {
+      var ax = p[i - 1][0], ay = p[i - 1][1], ex = p[i][0] - ax, ey = p[i][1] - ay, l2 = ex * ex + ey * ey; if (!l2) continue;
+      var t = clamp(((pt[0] - ax) * ex + (pt[1] - ay) * ey) / l2, 0, 1), d = Math.hypot(pt[0] - ax - t * ex, pt[1] - ay - t * ey);
+      if (d < best) { best = d; var l = Math.sqrt(l2); dir = [ex / l, ey / l]; }
+    }
+    return dir;
+  }
+  function circlePath(p, cx, cy, r) {
+    var out = [];
+    for (var i = 1; i < p.length; i++) {
+      var ax = p[i - 1][0] - cx, ay = p[i - 1][1] - cy, dx = p[i][0] - p[i - 1][0], dy = p[i][1] - p[i - 1][1];
+      var A = dx * dx + dy * dy, B = 2 * (ax * dx + ay * dy), C = ax * ax + ay * ay - r * r, D = B * B - 4 * A * C;
+      if (A === 0 || D < 0) continue;
+      var sq = Math.sqrt(D);
+      for (var k = -1; k <= 1; k += 2) {
+        var t = (-B + k * sq) / (2 * A);
+        if (t >= -1e-9 && t <= 1 + 1e-9) out.push([p[i - 1][0] + t * dx, p[i - 1][1] + t * dy]);
+      }
+    }
+    return out;
+  }
+  function rot(p, a) { var c = Math.cos(a), s = Math.sin(a); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c]; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function prep(poly) { // sample points along the outline and a bounding box, for part-to-part contact
+    var pts = [], b = [1e9, 1e9, -1e9, -1e9], n = poly.length;
+    for (var i = 0; i < n; i++) {
+      var a = poly[i], c = poly[(i + 1) % n], l = Math.hypot(c[0] - a[0], c[1] - a[1]), m = Math.max(1, Math.ceil(l / 0.3));
+      for (var k = 0; k < m; k++) pts.push(a[0] + (c[0] - a[0]) * k / m, a[1] + (c[1] - a[1]) * k / m);
+      b[0] = Math.min(b[0], a[0]); b[1] = Math.min(b[1], a[1]); b[2] = Math.max(b[2], a[0]); b[3] = Math.max(b[3], a[1]);
+    }
+    // coarse map of cells that are inside the outline or within 0.18 mm of it, to skip far points cheaply
+    var h = 0.25, gx = Math.max(1, Math.ceil((b[2] - b[0]) / h)), gy = Math.max(1, Math.ceil((b[3] - b[1]) / h)), near = new Uint8Array(gx * gy);
+    for (var j = 0; j < gy; j++) for (var q = 0; q < gx; q++) if (polySD(poly, b[0] + (q + 0.5) * h, b[1] + (j + 0.5) * h).d < 0.18) near[j * gx + q] = 1;
+    return { poly: poly, pts: pts, bb: b, near: near, gx: gx, gy: gy, h: h };
+  }
+
+  // ---------- slider kinematics ----------
+  function Kin(cfg) {
+    this.cfg = cfg;
+    var pins = cfg.slider.pins;
+    this.pL = pins[0].p; this.pU = pins[1].p;
+    this.L = Math.hypot(this.pU[0] - this.pL[0], this.pU[1] - this.pL[1]);
+    this.a0 = Math.atan2(this.pU[1] - this.pL[1], this.pU[0] - this.pL[0]);
+    this.up = cfg.tracks.upper; this.lo = cfg.tracks.lower;
+    this.cum = pathLen(this.up);
+    var total = this.cum[this.cum.length - 1], u = 0, found = -1;
+    for (; u <= total; u += 0.05) if (this.lower(u)) { found = u; break; }
+    if (found < 0) { this.ok = false; this.uMin = 0; this.tAvail = 0; return; }
+    if (found > 0) { var a = found - 0.05, b = found; for (var i = 0; i < 20; i++) { var m = (a + b) / 2; if (this.lower(m)) b = m; else a = m; } found = b; }
+    this.ok = true; this.uMin = found;
+    var end = found; for (u = found; u <= total; u += 0.25) { if (this.lower(u)) end = u; else break; }
+    this.tAvail = end - found;
+  }
+  Kin.prototype.lower = function (u) {
+    var U = pathAt(this.up, this.cum, u), c = circlePath(this.lo, U[0], U[1], this.L);
+    var best = null, rear = this.cfg.slider.lowerPinAhead ? -1 : 1; // which side of the upper pin the lower pin rides on
+    for (var i = 0; i < c.length; i++) if ((c[i][0] - U[0]) * rear > 0 && (!best || (c[i][0] - best[0]) * rear > 0)) best = c[i];
+    return best;
+  };
+  Kin.prototype.pose = function (t) {
+    var u = this.uMin + clamp(t, 0, this.tAvail), U = pathAt(this.up, this.cum, u), Lw = this.lower(u) || this.lo[0];
+    var phi = Math.atan2(U[1] - Lw[1], U[0] - Lw[0]) - this.a0;
+    return { x: Lw[0], y: Lw[1], phi: phi, c: Math.cos(phi), s: Math.sin(phi), px: this.pL[0], py: this.pL[1] };
+  };
+  function toWorld(ps, p) { var x = p[0] - ps.px, y = p[1] - ps.py; return [ps.x + x * ps.c - y * ps.s, ps.y + x * ps.s + y * ps.c]; }
+  function toLocal(ps, w) { var x = w[0] - ps.x, y = w[1] - ps.y; return [ps.px + x * ps.c + y * ps.s, ps.py - x * ps.s + y * ps.c]; }
+  function bushFrame(cfg, ps, b) { // where a bushing sits: on its pin, turned with the track or with the plate
+    var pin = cfg.slider.pins[b.pin] || cfg.slider.pins[0], w = toWorld(ps, pin.p), a;
+    if (b.follow === 'plate') a = ps.phi; else { var d = pathDir(cfg.tracks[b.pin === 0 ? 'lower' : 'upper'], w); a = Math.atan2(d[1], d[0]); }
+    return { x: w[0], y: w[1], a: a };
+  }
+
+  // ---------- bodies ----------
+  function Body(name, px, py, deg, poly) { this.name = name; this.px = px; this.py = py; this.g = prep(poly); this.lo = -1e9; this.hi = 1e9; this.set(deg); }
+  Body.prototype.set = function (deg) { this.deg = deg; this.c = Math.cos(deg * DEG); this.s = Math.sin(deg * DEG); this.rev = (this.rev || 0) + 1; };
+  function deepest(A, B) { // deepest overlap between two outlines; n is the outward normal of the outline that is entered
+    var cache = B.cache || (B.cache = {}), list = cache[A.name] || (cache[A.name] = []), h;
+    for (h = 0; h < list.length; h++) if (list[h].da === A.deg && list[h].db === B.deg && list[h].x === A.px && list[h].y === A.py && list[h].g === A.g && list[h].gb === B.g) return list[h].res;
+    var best = null, k, x, y, lx, ly, sd, P, Q, pass;
+    for (pass = 0; pass < 2; pass++) {
+      P = pass ? B : A; Q = pass ? A : B;
+      var pts = P.g.pts, bb = Q.g.bb;
+      for (k = 0; k < pts.length; k += 2) {
+        x = P.px + pts[k] * P.c - pts[k + 1] * P.s - Q.px; y = P.py + pts[k] * P.s + pts[k + 1] * P.c - Q.py;
+        lx = x * Q.c + y * Q.s; ly = -x * Q.s + y * Q.c;
+        if (lx < bb[0] || lx >= bb[2] || ly < bb[1] || ly >= bb[3]) continue;
+        if (!Q.g.near[((ly - bb[1]) / Q.g.h | 0) * Q.g.gx + ((lx - bb[0]) / Q.g.h | 0)]) continue;
+        if (!polyInside(Q.g.poly, lx, ly)) continue;
+        sd = polySD(Q.g.poly, lx, ly);
+        if (sd.d < 0 && (!best || -sd.d > best.depth)) best = { depth: -sd.d, x: x + Q.px, y: y + Q.py, nx: sd.nx * Q.c - sd.ny * Q.s, ny: sd.nx * Q.s + sd.ny * Q.c, inB: !pass };
+      }
+    }
+    list.push({ da: A.deg, db: B.deg, x: A.px, y: A.py, g: A.g, gb: B.g, res: best }); if (list.length > 24) list.shift();
+    return best;
+  }
+
+  // ---------- simulation ----------
+  function Sim(cfg) { this.setConfig(cfg); }
+  Object.defineProperty(Sim.prototype, 'th', { get: function () { return this.nut.deg; }, set: function (v) { this.nut.set(v); } });
+  Sim.prototype.build = function () {
+    var c = this.cfg, old = this.nut ? { n: this.nut.deg, s: this.searB && this.searB.deg, t: this.trigB && this.trigB.deg } : null;
+    ensureCCW(c.nut.poly); ensureCCW(c.slider.poly);
+    c.parts = c.parts || {}; c.bushings = c.bushings || []; c.framePins = c.framePins || []; this.blocked = {}; this.blockedN = 0;
+    if (c.mu === undefined) c.mu = 0.15;
+    this.nut = new Body('nut', c.nut.pivot[0], c.nut.pivot[1], old ? old.n : 0, c.nut.poly);
+    this.searB = this.trigB = null;
+    if (c.parts.sear) { ensureCCW(c.parts.sear.poly); this.searB = new Body('sear', c.parts.sear.pivot[0], c.parts.sear.pivot[1], old && old.s !== null && old.s !== undefined ? old.s : 0, c.parts.sear.poly); }
+    if (c.parts.trigger) { ensureCCW(c.parts.trigger.poly); this.trigB = new Body('trigger', c.parts.trigger.pivot[0], c.parts.trigger.pivot[1], old && old.t !== null && old.t !== undefined ? old.t : 0, c.parts.trigger.poly); }
+    this.nut.lower = this.searB ? [this.searB] : (this.trigB ? [this.trigB] : []);
+    if (this.searB) this.searB.lower = this.trigB ? [this.trigB] : [];
+    if (this.trigB) this.trigB.lower = [];
+    this.nut.upper = []; if (this.searB) this.searB.upper = [this.nut]; if (this.trigB) this.trigB.upper = this.searB ? [this.searB, this.nut] : [this.nut];
+    this.bush = c.bushings.map(function (b) { ensureCCW(b.poly); var B = new Body(b.name || 'bushing', 0, 0, 0, b.poly); B.cfg = b; return B; });
+    this.kin = new Kin(c); this.tMax = Math.min(c.travelMax, this.kin.tAvail);
+    this.minPush = Math.atan(c.mu) / DEG;
+  };
+  Sim.prototype.setConfig = function (cfg) { this.cfg = cfg; this.nut = null; this.build(); this.reset(); };
+  Sim.prototype.refresh = function () { // geometry or parameters changed: keep the current state where possible
+    this.build(); this.t = clamp(this.t, 0, this.tMax); this.setPose();
+    this.th = clamp(this.th, this.cfg.nut.thMin, this.cfg.nut.thMax); this.relax(30);
+  };
+  Sim.prototype.setPose = function () {
+    this.pose = this.kin.pose(this.t);
+    for (var i = 0; i < this.bush.length; i++) { var f = bushFrame(this.cfg, this.pose, this.bush[i].cfg), B = this.bush[i]; B.px = f.x; B.py = f.y; B.set(f.a / DEG); }
+  };
+  Sim.prototype.reset = function () {
+    var c = this.cfg;
+    this.t = this.tMax; this.dir = 0; this.fired = false; this.act = false; this.pull = 0; this.held = false; this.latched = false;
+    this.setPose();
+    var s = toWorld(this.pose, c.string.seat);
+    this.sx = s[0]; this.sy = s[1];
+    this.th = c.nut.start === 'open' ? c.nut.thMax : c.nut.start === 'latched' ? Math.min(c.sear.enabled ? c.sear.engageAt : 0, c.nut.thMax) : clamp(c.nut.startAngle || 0, c.nut.thMin, c.nut.thMax);
+    if (this.searB) { // with real parts, start latched and open the nut the way a shot does
+      var target = this.nut.deg; this.nut.set(0); this.searB.set(0); if (this.trigB) this.trigB.set(0);
+      if (target > 0) {
+        this.pull = 1;
+        for (var k = 0; k < 4000 && this.nut.deg < target - 1e-6; k++) {
+          if (this.trigB) { var tl = this.limitsOf(this.trigB); this.trigB.set(clamp(this.trigB.deg, tl[0], tl[1])); }
+          this.tryTurn(this.nut, Math.min(0.15, target - this.nut.deg));
+          this.resolve(this.nut, this.searB); if (this.trigB) { this.resolve(this.searB, this.trigB); this.resolve(this.nut, this.trigB); }
+        }
+        this.pull = 0;
+      }
+    }
+    this.sear = false; this.trace = []; this.events = [];
+    this.metrics = { maxInterf: 0, interfAt: null, interfWhat: '', minPinGap: 1e9, minPinGapAt: null, maxLift: 0, latchT: null, maxStringX: -1e9, minPush: 90, minPushAt: null };
+    this.lastTh = undefined;
+    this.braceX = -1e9; this.holder = 'slider';
+    this.relax(80);
+    this.braceX = this.sx - 0.02; // the string never runs further forward than where the slider picked it up
+    this.record();
+  };
+  Sim.prototype.kinematicCircles = function () {
+    var c = this.cfg, out = [], i, p;
+    for (i = 0; i < c.slider.pins.length; i++) { p = c.slider.pins[i]; var w = toWorld(this.pose, p.p); out.push({ x: w[0], y: w[1], r: p.r, nut: p.hitsNut !== false, name: p.name || ('pin ' + (i + 1)) }); }
+    for (i = 0; i < c.framePins.length; i++) { p = c.framePins[i]; out.push({ x: p.p[0], y: p.p[1], r: p.r, nut: true, name: p.name || ('frame pin ' + (i + 1)) }); }
+    return out;
+  };
+  Sim.prototype.nutContact = function (x, y, r) { // circle against the nut at the current angle
+    var B = this.nut, dx = x - B.px, dy = y - B.py, qx = dx * B.c + dy * B.s, qy = -dx * B.s + dy * B.c, sd = polySD(B.g.poly, qx, qy);
+    var cpx = qx - sd.nx * sd.d, cpy = qy - sd.ny * sd.d, lever = cpx * (-sd.ny) - cpy * (-sd.nx);
+    return { depth: r - sd.d, lever: lever, nx: sd.nx * B.c - sd.ny * B.s, ny: sd.nx * B.s + sd.ny * B.c, gap: sd.d - r, push: Math.asin(Math.min(1, Math.abs(lever) / (Math.hypot(cpx, cpy) || 1))) / DEG };
+  };
+  Sim.prototype.limitsOf = function (B) {
+    var c = this.cfg, lo, hi, p;
+    if (B === this.nut) {
+      lo = c.nut.thMin; hi = c.nut.thMax;
+      if (this.act) lo = Math.min(hi, Math.max(lo, c.actuator.angle));
+      if (this.sear) hi = Math.max(lo, Math.min(hi, c.sear.engageAt));
+    } else {
+      p = B === this.searB ? c.parts.sear : c.parts.trigger; lo = p.min; hi = p.max;
+      if (B === this.trigB && (this.pull > 0 || this.act)) { var f = (this.act ? 1 : this.pull) * p.pullTo; if (p.spring <= 0) lo = Math.min(hi, Math.max(lo, f)); else hi = Math.max(lo, Math.min(hi, -f)); }
+    }
+    return [lo, hi];
+  };
+  Sim.prototype.free = function (lever, rx, ry) { return Math.abs(lever) > 0.05 && Math.asin(Math.min(1, Math.abs(lever) / (Math.hypot(rx, ry) || 1))) / DEG > this.minPush; };
+  // Turn a part by d degrees if its stops and the parts behind it allow. Returns true if it moved.
+  Sim.prototype.tryTurn = function (B, d, depth) {
+    var lim = this.limitsOf(B), old = B.deg, na = clamp(old + d, lim[0], lim[1]);
+    if (Math.abs(na - old) < 1e-7) return false;
+    var i, before = [];
+    for (i = 0; i < B.upper.length; i++) { var u = deepest(B.upper[i], B); before.push(u ? u.depth : 0); }
+    B.set(na);
+    for (i = 0; i < B.upper.length; i++) { // a part never pushes into one that outranks it
+      var v = deepest(B.upper[i], B);
+      if (v && v.depth > TOL && v.depth > before[i] + 1e-6) { B.set(old); return Math.abs(d) > 0.3 && !depth ? this.tryTurn(B, d / 4, 0.5) : false; }
+    }
+    for (i = 0; i < B.lower.length; i++) {
+      var C = B.lower[i], ct = deepest(B, C), guard = 0;
+      while (ct && ct.depth > TOL && guard++ < 4) {
+        var rx = ct.x - C.px, ry = ct.y - C.py, lever = (ct.inB ? -1 : 1) * (rx * ct.ny - ry * ct.nx);
+        if ((depth || 0) > 3 || !this.free(lever, rx, ry)) break;
+        var want = clamp(ct.depth / lever / DEG, -3, 3), lvl = Math.floor(depth || 0) + 1;
+        if (!this.tryTurn(C, want, lvl) && !this.tryTurn(C, want / 3, lvl)) break;
+        ct = deepest(B, C);
+      }
+      if (ct && ct.depth > TOL) { B.set(old); if (B === this.nut && d > 0) this.held = true; return false; }
+    }
+    return true;
+  };
+  Sim.prototype.turn = function (B, d) { // as tryTurn, but settles for part of the angle when the full step is blocked
+    var key = B.name + (d > 0 ? '+' : '-') + this.nut.deg + '|' + (this.searB ? this.searB.deg : '') + '|' + (this.trigB ? this.trigB.deg : '') + '|' + this.pull + this.act + this.sear;
+    var memo = this.blocked || (this.blocked = {}), hit = memo[key];
+    if (hit !== undefined) { if (hit) this.held = true; return false; } // same state as a move that already failed
+    var was = this.held, big = Math.abs(d) > 0.02; this.held = false;
+    for (var k = 0; k < 4; k++, d /= 3) if (this.tryTurn(B, d)) { this.held = was || this.held; return true; }
+    if (this.blockedN > 40) { memo = this.blocked = {}; this.blockedN = 0; }
+    if (big) { memo[key] = this.held; this.blockedN = (this.blockedN || 0) + 1; }
+    this.held = was || this.held;
+    return false;
+  };
+  Sim.prototype.resolve = function (A, B) { // A has priority: B gives way if it can, otherwise A is pushed back
+    var ct = deepest(A, B); if (!ct || ct.depth <= TOL) return;
+    var rx = ct.x - B.px, ry = ct.y - B.py, lever = (ct.inB ? -1 : 1) * (rx * ct.ny - ry * ct.nx);
+    if (this.free(lever, rx, ry)) this.turn(B, clamp(ct.depth / lever / DEG, -3, 3));
+    ct = deepest(A, B); if (!ct || ct.depth <= TOL || !A.lower) return;
+    rx = ct.x - A.px; ry = ct.y - A.py; lever = (ct.inB ? 1 : -1) * (rx * ct.ny - ry * ct.nx);
+    if (Math.abs(lever) > 0.05) { var lim = this.limitsOf(A); A.set(clamp(A.deg + clamp(ct.depth / lever / DEG, -3, 3), lim[0], lim[1])); if (A === this.nut) this.held = true; }
+  };
+  Sim.prototype.relax = function (iters) {
+    var c = this.cfg, kc = this.kinematicCircles(), i, k, ct, self = this, nut = this.nut, sear = this.searB, trig = this.trigB;
+    var rs = c.string.r, floor = c.string.floor, y0 = c.string.y0, real = !!sear;
+    function nutVsKin() {
+      for (k = 0; k < kc.length; k++) {
+        if (!kc[k].nut) continue;
+        ct = self.nutContact(kc[k].x, kc[k].y, kc[k].r);
+        if (ct.depth > 0 && (pushSeen === null || ct.push < pushSeen)) pushSeen = ct.push;
+        if (ct.depth > 0 && Math.abs(ct.lever) > 0.05 && ct.push > self.minPush) self.turn(nut, clamp(ct.depth / ct.lever / DEG, -3, 3));
+      }
+      for (k = 0; k < self.bush.length; k++) {
+        if (self.bush[k].cfg.hitsNut === false) continue;
+        var d = deepest(self.bush[k], nut); if (!d || d.depth <= TOL) continue;
+        var rx = d.x - nut.px, ry = d.y - nut.py, lever = (d.inB ? -1 : 1) * (rx * d.ny - ry * d.nx);
+        var pa = Math.asin(Math.min(1, Math.abs(lever) / (Math.hypot(rx, ry) || 1))) / DEG; if (pushSeen === null || pa < pushSeen) pushSeen = pa;
+        if (self.free(lever, rx, ry)) self.turn(nut, clamp(d.depth / lever / DEG, -3, 3));
+      }
+    }
+    function stringVsKin() {
+      var l = toLocal(self.pose, [self.sx, self.sy]), sd = polySD(c.slider.poly, l[0], l[1]);
+      if (sd.d < rs) { var n = rot([sd.nx, sd.ny], self.pose.phi), push = rs - sd.d; self.sx += n[0] * push; self.sy += n[1] * push; }
+      for (k = 0; k < kc.length; k++) {
+        var dx = self.sx - kc[k].x, dy = self.sy - kc[k].y, dd = Math.hypot(dx, dy), need = rs + kc[k].r;
+        if (dd < need && dd > 1e-9) { self.sx += dx / dd * (need - dd); self.sy += dy / dd * (need - dd); }
+      }
+      if (self.sy < floor) self.sy = floor;
+      if (self.sx < self.braceX) self.sx = self.braceX;
+    }
+    this.held = false; var pushSeen = null;
+    for (i = 0; i < iters; i++) {
+      var lim;
+      // trigger: finger or tilts first, then its return spring
+      if (trig) { lim = this.limitsOf(trig); if (trig.deg < lim[0]) trig.set(Math.min(lim[0], trig.deg + 1.5)); else if (trig.deg > lim[1]) trig.set(Math.max(lim[1], trig.deg - 1.5)); else if (c.parts.trigger.spring) this.tryTurn(trig, c.parts.trigger.spring); }
+      if (sear && c.parts.sear.spring) this.tryTurn(sear, c.parts.sear.spring);
+      // idealised sear, for configurations without a sear part
+      if (!real && c.sear.enabled && !this.fired && !this.act && this.th <= c.sear.engageAt + 0.02) { if (!this.sear) this.log('sear engaged'); this.sear = true; }
+      if (real || this.fired || this.act || !c.sear.enabled) this.sear = false;
+      lim = this.limitsOf(nut);
+      if (this.act && nut.deg < lim[0]) this.tryTurn(nut, Math.min(1.5, lim[0] - nut.deg));
+      else if (c.nut.bias === 'latched') this.tryTurn(nut, -1); else if (c.nut.bias === 'open') this.tryTurn(nut, 1);
+      if (nut.deg > lim[1]) nut.set(lim[1]);
+      nutVsKin();
+      if (sear) this.resolve(nut, sear);
+      if (sear && trig) this.resolve(sear, trig);
+      if (trig) this.resolve(nut, trig);
+      // string: pulled forward hard, weakly returned to its nominal height
+      this.sx -= 0.08; this.sy += (y0 - this.sy) * 0.04;
+      stringVsKin();
+      ct = this.nutContact(this.sx, this.sy, rs);
+      if (ct.depth > 0) {
+        if (Math.abs(ct.lever) > 0.05 && ct.push > this.minPush) { this.turn(nut, clamp(ct.depth / ct.lever / DEG, -3, 3)); nutVsKin(); }
+        ct = this.nutContact(this.sx, this.sy, rs);
+        if (ct.depth > 0) { this.sx += ct.nx * ct.depth; this.sy += ct.ny * ct.depth; }
+        stringVsKin();
+      }
+    }
+    // residuals and state
+    var m = this.metrics, worst = 0, what = '', gap = 1e9; this.push = pushSeen;
+    for (k = 0; k < kc.length; k++) {
+      if (!kc[k].nut) continue;
+      ct = this.nutContact(kc[k].x, kc[k].y, kc[k].r);
+      if (ct.depth > worst) { worst = ct.depth; what = kc[k].name + ' into nut' + (ct.push <= this.minPush ? ' (wedged, push only ' + ct.push.toFixed(0) + ' deg off the axis line)' : ''); }
+      if (ct.gap < gap) gap = ct.gap;
+      if (ct.gap < 0.05 && (this.push === null || ct.push < this.push)) this.push = ct.push;
+    }
+    for (k = 0; k < this.bush.length; k++) {
+      if (this.bush[k].cfg.hitsNut === false) continue;
+      var d = deepest(this.bush[k], nut);
+      if (d) {
+        var rx = d.x - nut.px, ry = d.y - nut.py, pa = Math.asin(Math.min(1, Math.abs(rx * d.ny - ry * d.nx) / (Math.hypot(rx, ry) || 1))) / DEG;
+        if (this.push === null || pa < this.push) this.push = pa;
+        if (d.depth > worst) { worst = d.depth; what = this.bush[k].name + ' into nut' + (pa <= this.minPush ? ' (wedged, push only ' + pa.toFixed(0) + ' deg off the axis line)' : ''); }
+        gap = Math.min(gap, -d.depth);
+      } else gap = Math.min(gap, this.bushGap(this.bush[k]));
+    }
+    ct = this.nutContact(this.sx, this.sy, rs);
+    var l = toLocal(this.pose, [this.sx, this.sy]), ss = polySD(c.slider.poly, l[0], l[1]);
+    var sq = Math.max(ct.depth, rs - ss.d);
+    if (sq > worst) { worst = sq; what = 'string squeezed between nut and slider'; }
+    this.interf = worst > 0.03 ? worst : 0; this.interfWhat = this.interf ? what : '';
+    this.pinGap = gap;
+    if (this.interf > m.maxInterf) { m.maxInterf = this.interf; m.interfAt = this.t; m.interfWhat = what; }
+    if (gap < m.minPinGap) { m.minPinGap = gap; m.minPinGapAt = this.t; }
+    if (this.push !== null && Math.abs(this.th - (this.lastTh === undefined ? this.th : this.lastTh)) > 0.02 && this.push < m.minPush) { m.minPush = this.push; m.minPushAt = this.t; }
+    this.lastTh = this.th;
+    var lift = Math.abs(this.sy - y0); if (lift > m.maxLift) m.maxLift = lift;
+    if (this.sx > m.maxStringX) m.maxStringX = this.sx;
+    var prev = this.holder;
+    this.holder = this.sx <= this.braceX + 0.05 ? (rs - ss.d > -0.06 ? 'slider' : 'brace') : (ct.gap < 0.06 && ct.nx > 0.2) ? 'nut' : (ss.d - rs < 0.06) ? 'slider' : 'free';
+    if (this.holder !== prev) this.log('string now held by ' + this.holder);
+    if (real) { var was = this.latched; this.latched = this.holder === 'nut' && this.held; if (this.latched && !was) this.log('sear holds the nut'); }
+  };
+  Sim.prototype.bushGap = function (B) { // clearance from a bushing to the nut when they do not overlap
+    var nut = this.nut, pts = B.g.pts, best = 1e9;
+    for (var k = 0; k < pts.length; k += 2) {
+      var x = B.px + pts[k] * B.c - pts[k + 1] * B.s - nut.px, y = B.py + pts[k] * B.s + pts[k + 1] * B.c - nut.py;
+      if (x * x + y * y > 400) continue;
+      var d = polySD(nut.g.poly, x * nut.c + y * nut.s, -x * nut.s + y * nut.c).d; if (d < best) best = d;
+    }
+    return best;
+  };
+  Sim.prototype.log = function (msg) { this.events.push({ t: this.t, msg: msg }); if (this.events.length > 200) this.events.shift(); };
+  Sim.prototype.record = function () { this.trace.push([this.t, this.th, this.dir]); if (this.trace.length > 6000) this.trace.shift(); };
+  Sim.prototype.moveTo = function (target) { // drive the slider, in small steps
+    var c = this.cfg; target = clamp(target, 0, this.tMax);
+    var guard = 0;
+    while (Math.abs(target - this.t) > 1e-9 && guard++ < 5000) {
+      var step = clamp(target - this.t, -0.1, 0.1);
+      this.dir = step < 0 ? -1 : 1; this.t += step;
+      var was = this.act;
+      this.act = !!(c.actuator.enabled && this.dir < 0 && this.t <= c.actuator.onAt && this.t >= c.actuator.offAt);
+      if (this.act !== was) this.log(this.act ? 'tilts open the nut' : 'tilts let go');
+      this.setPose();
+      this.relax(this.searB ? 20 : 14);
+      if (this.captured() && this.metrics.latchT === null) this.metrics.latchT = this.t;
+      this.record();
+    }
+  };
+  Sim.prototype.fire = function () { this.fired = true; this.sear = false; this.pull = 1; this.log('trigger pulled'); };
+  Sim.prototype.settle = function (n) { this.relax(n || 40); this.record(); if (this.fired && this.holder !== 'nut' && this.sx <= this.braceX + 0.3) this.release(); };
+  Sim.prototype.release = function () { if (this.fired || this.pull) this.log('trigger released'); this.fired = false; this.pull = 0; };
+  Sim.prototype.captured = function () {
+    if (this.searB) return !!this.latched && this.pull === 0 && this.sx > this.braceX + 1;
+    return this.holder === 'nut' && this.sear && Math.abs(this.th - this.cfg.sear.engageAt) < 1;
+  };
+  Sim.prototype.autoTest = function () { // full cycle: cock, return, fire
+    this.reset(); this.moveTo(0); this.relax(60);
+    var overtravel = this.sx, thRear = this.th; this.moveTo(this.tMax); this.relax(60);
+    var cap = this.captured(), capX = this.sx, m = this.metrics, res = { captured: cap, released: null, thRear: thRear, thLatched: this.th };
+    if (cap) { this.fire(); for (var i = 0; i < 80 && this.sx > this.braceX + 0.3; i++) this.relax(40); res.released = this.sx <= this.braceX + 0.3; this.release(); this.relax(60); }
+    res.maxInterf = m.maxInterf; res.interfAt = m.interfAt; res.interfWhat = m.interfWhat; res.minPinGap = m.minPinGap; res.minPinGapAt = m.minPinGapAt;
+    res.maxLift = m.maxLift; res.minPush = m.minPush; res.minPushAt = m.minPushAt; res.overtravel = cap ? overtravel - capX : null; res.latchT = m.latchT;
+    res.ok = cap && res.released && m.maxInterf < 0.05;
+    return res;
+  };
+
+  // ---------- configuration-space map ----------
+  function cspace(cfg, nT, nTh) {
+    var kin = new Kin(cfg), tMax = Math.min(cfg.travelMax, kin.tAvail), nut = cfg.nut, out = new Uint8Array(nT * nTh);
+    var b = [1e9, 1e9, -1e9, -1e9];
+    nut.poly.forEach(function (p) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); });
+    var m = 4, h = 0.12, gx = Math.ceil((b[2] - b[0] + 2 * m) / h) + 1, gy = Math.ceil((b[3] - b[1] + 2 * m) / h) + 1, g = new Float32Array(gx * gy), i, j;
+    for (j = 0; j < gy; j++) for (i = 0; i < gx; i++) g[j * gx + i] = polySD(nut.poly, b[0] - m + i * h, b[1] - m + j * h).d;
+    function sd(x, y) {
+      var fx = (x - b[0] + m) / h, fy = (y - b[1] + m) / h; if (fx < 0 || fy < 0 || fx >= gx - 1 || fy >= gy - 1) return 9;
+      var ix = fx | 0, iy = fy | 0, ax = fx - ix, ay = fy - iy, o = iy * gx + ix;
+      return (g[o] * (1 - ax) + g[o + 1] * ax) * (1 - ay) + (g[o + gx] * (1 - ax) + g[o + gx + 1] * ax) * ay;
+    }
+    var seat = cfg.string.seat.slice(), rs = cfg.string.r, bush = (cfg.bushings || []).filter(function (q) { return q.hitsNut !== false; }).map(function (q) { return { cfg: q, pts: prep(q.poly).pts }; });
+    for (var ti = 0; ti < nT; ti++) {
+      var t = tMax * ti / (nT - 1), ps = kin.pose(t), circ = [];
+      cfg.slider.pins.forEach(function (p) { if (p.hitsNut !== false) { var w = toWorld(ps, p.p); circ.push([w[0] - nut.pivot[0], w[1] - nut.pivot[1], p.r]); } });
+      (cfg.framePins || []).forEach(function (p) { circ.push([p.p[0] - nut.pivot[0], p.p[1] - nut.pivot[1], p.r]); });
+      bush.forEach(function (q) { var f = bushFrame(cfg, ps, q.cfg), c = Math.cos(f.a), s = Math.sin(f.a); for (var k = 0; k < q.pts.length; k += 4) circ.push([f.x + q.pts[k] * c - q.pts[k + 1] * s - nut.pivot[0], f.y + q.pts[k] * s + q.pts[k + 1] * c - nut.pivot[1], 0]); });
+      var sw = toWorld(ps, seat), s = [sw[0] - nut.pivot[0], sw[1] - nut.pivot[1]];
+      for (var k = 0; k < nTh; k++) {
+        var th = nut.thMin + (nut.thMax - nut.thMin) * k / (nTh - 1), c = Math.cos(-th * DEG), sn = Math.sin(-th * DEG), v = 0;
+        for (i = 0; i < circ.length && !v; i++) if (sd(circ[i][0] * c - circ[i][1] * sn, circ[i][0] * sn + circ[i][1] * c) < circ[i][2]) v = 1;
+        if (!v && sd(s[0] * c - s[1] * sn, s[0] * sn + s[1] * c) < rs) v = 2;
+        out[k * nT + ti] = v;
+      }
+    }
+    return { data: out, nT: nT, nTh: nTh, tMax: tMax };
+  }
+
+  var api = { Sim: Sim, Kin: Kin, cspace: cspace, polySD: polySD, toWorld: toWorld, toLocal: toLocal, bushFrame: bushFrame, rot: rot, ensureCCW: ensureCCW, DEG: DEG, clamp: clamp };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
+})(this);
+</script>
+<script>/* Baseline configuration built from the STEP export (Nut_Slider_study.step). */
+(function (root) {
+  'use strict';
+  function arc(cx, cy, r, a0, a1, step) { var out = [], n = Math.max(1, Math.ceil(Math.abs(a1 - a0) / step)); for (var i = 0; i <= n; i++) { var a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; out.push([+(cx + r * Math.cos(a)).toFixed(3), +(cy + r * Math.sin(a)).toFixed(3)]); } return out; }
+  function baseline(G) {
+    var upper = arc(-10.1, -14.1, 14.1, 79.08, 90, 2).concat([[-156.1, 0]], arc(-156.1, -11, 11, 95, 161, 6));
+    return {
+      name: 'CAD baseline',
+      notes: '',
+      travelMax: 40,
+      nut: { pivot: [0, 0], poly: JSON.parse(JSON.stringify(G.nut)), thMin: -2, thMax: 50, bias: 'latched', start: 'latched', startAngle: 0 },
+      sear: { enabled: true, engageAt: 0 },
+      slider: {
+        poly: JSON.parse(JSON.stringify(G.slider)),
+        pins: [
+          { name: 'lower rod', p: [0, 0], r: 1.5, hitsNut: true },
+          { name: 'upper rod', p: G.pinUpperLocal.slice(), r: 1.5, hitsNut: true }
+        ]
+      },
+      framePins: [],
+      tracks: { lower: [[-1.866, -11], [-155.745, -11]], upper: upper },
+      string: { r: 1.5, y0: G.string[1], floor: 7.5, seat: [+(G.string[0] - G.pinLower[0]).toFixed(3), +(G.string[1] - G.pinLower[1]).toFixed(3)] },
+      actuator: { enabled: false, onAt: 14, offAt: 1.5, angle: 42 }
+    };
+  }
+  function withParts(G, E) { // geometry of the second STEP: real sear, trigger and bushings
+    var c = baseline(G), ps = new E.Kin(c).pose(0);
+    function local(poly, b) { var f = E.bushFrame(c, ps, b); return poly.map(function (p) { var q = E.rot([p[0] - f.x, p[1] - f.y], -f.a); return [+q[0].toFixed(3), +q[1].toFixed(3)]; }); }
+    c.name = 'STEP 2: bushing closes the nut';
+    c.mu = 0.15;
+    c.sear.enabled = false;
+    c.nut.bias = 'none'; c.nut.start = 'open'; c.nut.thMax = 46; c.nut.thMin = -15;
+    c.parts = {
+      sear: { pivot: G.searPivot.slice(), poly: JSON.parse(JSON.stringify(G.sear)), min: -45, max: 2, spring: 1 },
+      trigger: { pivot: G.triggerPivot.slice(), poly: JSON.parse(JSON.stringify(G.trigger)), min: 0, max: 45, spring: -1, pullTo: 12 }
+    };
+    c.bushings = [
+      { name: 'upper bushing', pin: 1, follow: 'track', hitsNut: true, poly: local(G.bushUpper, { pin: 1, follow: 'track' }) },
+      { name: 'lower bushing', pin: 0, follow: 'track', hitsNut: true, poly: local(G.bushLower, { pin: 0, follow: 'track' }) }
+    ];
+    return c;
+  }
+  var api = { baseline: baseline, withParts: withParts };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Defaults = api;
+})(this);
+</script>
+<script>/* UI for the nut latch bench. Depends on Engine, Defaults and GEOM. */
+(function () {
+  'use strict';
+  var E = Engine, DEG = E.DEG, $ = function (id) { return document.getElementById(id); };
+  var STORE_KEY = 'px2-nut-latch-bench-v1';
+  var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
+
+  // ---------- configurations ----------
+  function step2() {
+    var d = Defaults.withParts(GEOM, E);
+    d.notes = 'Geometry from Nut_slider_study_2.step: real sear, trigger and the trimmed bushing. No tilts, no nut spring; the nut stays open after the shot. Assumed, not from CAD: sear spring pushes its nose down, trigger spring returns it, friction 0.15, nut open stop 46 deg, nut rear stop -15 deg.';
+    return d;
+  }
+  function builtins() {
+    var a = Defaults.baseline(GEOM); a.name = 'CAD baseline, tilts on';
+    a.actuator = { enabled: true, onAt: 16, offAt: 8, angle: 45 };
+    a.notes = 'Geometry from Nut_Slider_study.step with an idealised sear. The tilt timing (opens at 16 mm, lets go at 8 mm, 45 deg) is a placeholder, not taken from your tilt parts.';
+    var b = Defaults.baseline(GEOM); b.name = 'CAD baseline, no tilts';
+    b.notes = 'Same geometry with nothing opening the nut. The string runs into the back of the closed claw.';
+    var c = Defaults.baseline(GEOM); c.name = 'Experiment: rod closes the nut';
+    c.nut.bias = 'none'; c.nut.start = 'open'; c.nut.thMax = 46; c.nut.thMin = -6; c.slider.pins[1].r = 2.2;
+    c.notes = 'Idealised sear. No tilts. The nut stays open after the shot and the upper rod pushes it shut at the end of the stroke. The rod is drawn at radius 2.2 as a stand-in for a heel on the nut.';
+    return [step2(), a, b, c];
+  }
+  var store = null;
+  store = { configs: [step2()], active: 0, v: 2 };  // public demo: always the real-parts configuration
+  if (!store || !store.configs || !store.configs.length) store = { configs: builtins(), active: 0, v: 2 };
+  if (store.v !== 2) { store.configs.push(step2()); store.active = store.configs.length - 1; store.v = 2; }
+  function save() { /* public demo: nothing is stored */ }
+  function norm(c) { c.framePins = c.framePins || []; c.parts = c.parts || {}; c.bushings = c.bushings || []; if (c.mu === undefined) c.mu = 0.15; return c; }
+  store.configs.forEach(norm);
+  var cfg = store.configs[store.active] || store.configs[0];
+  var sim = new E.Sim(cfg);
+  var history = [], redoStack = [];
+  function snapshot() { history.push(JSON.stringify(cfg)); if (history.length > 80) history.shift(); redoStack.length = 0; }
+  snapshot(); save();
+
+  // ---------- view ----------
+  var cv = $('stage'), ctx = cv.getContext('2d'), mapCv = $('map'), mctx = mapCv.getContext('2d');
+  var view = { scale: 16, ox: 0, oy: 0 }, dpr = 1, W = 0, H = 0;
+  var mode = 'run', target = 'nut', sel = null, drag = null, showRef = true, anim = null, map = null, mapTimer = null;
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  var col = {};
+  function readColors() { ['--bg', '--panel', '--ink', '--muted', '--line', '--grid', '--grid2', '--accent', '--good', '--bad', '--warn', '--nut', '--nut-edge', '--plate', '--plate-edge', '--pin', '--string', '--track', '--free', '--sear', '--trigger', '--bush'].forEach(function (k) { col[k.slice(2)] = css(k); }); }
+  function fit() {
+    var r = cv.parentElement.getBoundingClientRect(); dpr = window.devicePixelRatio || 1; W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    var mr = mapCv.getBoundingClientRect(); mapCv.width = Math.round(mr.width * dpr); mapCv.height = Math.round(mr.height * dpr);
+  }
+  function home() { var wide = cfg.parts.sear ? 72 : 46; view.scale = Math.min(W / wide, H / 44); view.ox = W * (cfg.parts.sear ? 0.42 : 0.66); view.oy = H * 0.45; }
+  function sx(x) { return view.ox + x * view.scale; } function sy(y) { return view.oy - y * view.scale; }
+  function wx(px) { return (px - view.ox) / view.scale; } function wy(py) { return (view.oy - py) / view.scale; }
+  function bodyTf(B) { return { toW: function (p) { return [B.px + p[0] * B.c - p[1] * B.s, B.py + p[0] * B.s + p[1] * B.c]; }, toL: function (w) { var x = w[0] - B.px, y = w[1] - B.py; return [x * B.c + y * B.s, -x * B.s + y * B.c]; } }; }
+  var plateTf = { toW: function (p) { return E.toWorld(sim.pose, p); }, toL: function (w) { return E.toLocal(sim.pose, w); } };
+  function shapeFor(k, n) { // outline and its current placement, for drawing and editing
+    if (k === 'nut') return { poly: cfg.nut.poly, tf: bodyTf(sim.nut) };
+    if (k === 'plate') return { poly: cfg.slider.poly, tf: plateTf };
+    if (k === 'sear' && sim.searB) return { poly: cfg.parts.sear.poly, tf: bodyTf(sim.searB) };
+    if (k === 'trigger' && sim.trigB) return { poly: cfg.parts.trigger.poly, tf: bodyTf(sim.trigB) };
+    if (k === 'bush' && sim.bush[n]) return { poly: cfg.bushings[n].poly, tf: bodyTf(sim.bush[n]) };
+    return null;
+  }
+
+  function pathPoly(pts, tf) { ctx.beginPath(); for (var i = 0; i < pts.length; i++) { var w = tf ? tf(pts[i]) : pts[i]; if (i) ctx.lineTo(sx(w[0]), sy(w[1])); else ctx.moveTo(sx(w[0]), sy(w[1])); } }
+  function circle(x, y, r) { ctx.beginPath(); ctx.arc(sx(x), sy(y), Math.max(1, r * view.scale), 0, 6.2832); }
+  function label(t, x, y, c, align) { ctx.fillStyle = c || col.muted; ctx.font = '11px "IBM Plex Mono", ui-monospace, monospace'; ctx.textAlign = align || 'left'; ctx.fillText(t, x, y); }
+  function part(k, n, fill, edge, lw) { var s = shapeFor(k, n); if (!s) return; pathPoly(s.poly, s.tf.toW); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = lw || 1.5; ctx.stroke(); }
+  function axle(p, edge) { circle(p[0], p[1], 1.5); ctx.fillStyle = col.bg; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.stroke(); ctx.beginPath(); ctx.moveTo(sx(p[0]) - 5, sy(p[1])); ctx.lineTo(sx(p[0]) + 5, sy(p[1])); ctx.moveTo(sx(p[0]), sy(p[1]) - 5); ctx.lineTo(sx(p[0]), sy(p[1]) + 5); ctx.stroke(); }
+
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); ctx.fillStyle = col.bg; ctx.fillRect(0, 0, W, H);
+    var step = view.scale > 9 ? 1 : 5, x0 = Math.floor(wx(0) / step) * step, y0 = Math.floor(wy(H) / step) * step, x, y, i;
+    ctx.lineWidth = 1;
+    for (x = x0; sx(x) < W; x += step) { ctx.strokeStyle = (Math.round(x) % 5 === 0) ? col.grid2 : col.grid; ctx.beginPath(); ctx.moveTo(Math.round(sx(x)) + 0.5, 0); ctx.lineTo(Math.round(sx(x)) + 0.5, H); ctx.stroke(); }
+    for (y = y0; sy(y) > 0; y += step) { ctx.strokeStyle = (Math.round(y) % 5 === 0) ? col.grid2 : col.grid; ctx.beginPath(); ctx.moveTo(0, Math.round(sy(y)) + 0.5); ctx.lineTo(W, Math.round(sy(y)) + 0.5); ctx.stroke(); }
+    label('front', 12, 20, col.muted); label('rear', W - 12, 20, col.muted, 'right');
+    ctx.strokeStyle = col.muted; ctx.beginPath(); ctx.moveTo(52, 16); ctx.lineTo(W - 46, 16); ctx.setLineDash([2, 6]); ctx.stroke(); ctx.setLineDash([]);
+    // tracks: the slot the rod rides in
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = col.track; ctx.lineWidth = 4.2 * view.scale;
+    pathPoly(cfg.tracks.lower); ctx.stroke(); pathPoly(cfg.tracks.upper); ctx.stroke();
+    ctx.lineWidth = 1; ctx.strokeStyle = col.muted; ctx.setLineDash([5, 4]);
+    pathPoly(cfg.tracks.lower); ctx.stroke(); pathPoly(cfg.tracks.upper); ctx.stroke();
+    ctx.strokeStyle = col.string; ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.moveTo(0, sy(cfg.string.y0)); ctx.lineTo(W, sy(cfg.string.y0)); ctx.stroke(); ctx.globalAlpha = 1; ctx.setLineDash([]);
+    if (showRef) { ctx.strokeStyle = col.muted; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); pathPoly(GEOM.nut); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
+    part('plate', 0, col.plate, col['plate-edge']);
+    if (sim.trigB) { part('trigger', 0, col.trigger, col['nut-edge']); axle(cfg.parts.trigger.pivot, col['nut-edge']); }
+    if (sim.searB) { part('sear', 0, col.sear, col['nut-edge']); axle(cfg.parts.sear.pivot, col['nut-edge']); }
+    var held = sim.searB ? sim.latched : sim.sear;
+    part('nut', 0, col.nut, held ? col.good : col['nut-edge'], held ? 2.5 : 1.5); axle(cfg.nut.pivot, col['nut-edge']);
+    var kc = sim.kinematicCircles();
+    for (i = 0; i < kc.length; i++) { circle(kc[i].x, kc[i].y, kc[i].r); ctx.fillStyle = col.pin; ctx.globalAlpha = kc[i].nut ? 1 : 0.35; ctx.fill(); ctx.globalAlpha = 1; }
+    ctx.globalAlpha = 0.8; for (i = 0; i < sim.bush.length; i++) part('bush', i, col.bush, col['nut-edge'], 1); ctx.globalAlpha = 1;
+    circle(sim.sx, sim.sy, cfg.string.r); ctx.fillStyle = col.string; ctx.fill();
+    if (sim.interf) {
+      ctx.strokeStyle = col.bad; ctx.lineWidth = 3;
+      if (/^string/.test(sim.interfWhat)) { circle(sim.sx, sim.sy, cfg.string.r + 0.5); ctx.stroke(); }
+      else { for (i = 0; i < kc.length; i++) if (sim.interfWhat.indexOf(kc[i].name) === 0) { circle(kc[i].x, kc[i].y, kc[i].r + 0.5); ctx.stroke(); }
+        for (i = 0; i < sim.bush.length; i++) if (sim.interfWhat.indexOf(sim.bush[i].name) === 0) { var s = shapeFor('bush', i); pathPoly(s.poly, s.tf.toW); ctx.closePath(); ctx.stroke(); } }
+    }
+    if (mode === 'edit') drawHandles();
+    drawMap();
+  }
+  function handleList() {
+    var out = [], i, p, s;
+    function verts(k, n) { s = shapeFor(k, n); if (!s) return; for (var j = 0; j < s.poly.length; j++) { p = s.tf.toW(s.poly[j]); out.push({ k: k, n: n, i: j, x: p[0], y: p[1] }); } }
+    if (target === 'nut') { verts('nut'); out.push({ k: 'pivot', i: 0, x: cfg.nut.pivot[0], y: cfg.nut.pivot[1], big: true }); }
+    if (target === 'plate') verts('plate');
+    if (target === 'sear' && sim.searB) { verts('sear'); out.push({ k: 'spivot', i: 0, x: cfg.parts.sear.pivot[0], y: cfg.parts.sear.pivot[1], big: true }); }
+    if (target === 'trigger' && sim.trigB) { verts('trigger'); out.push({ k: 'tpivot', i: 0, x: cfg.parts.trigger.pivot[0], y: cfg.parts.trigger.pivot[1], big: true }); }
+    if (target === 'bush') for (i = 0; i < sim.bush.length; i++) verts('bush', i);
+    if (target === 'pins') {
+      for (i = 0; i < cfg.slider.pins.length; i++) { p = plateTf.toW(cfg.slider.pins[i].p); out.push({ k: 'pin', i: i, x: p[0], y: p[1], big: true }); }
+      for (i = 0; i < cfg.framePins.length; i++) out.push({ k: 'fpin', i: i, x: cfg.framePins[i].p[0], y: cfg.framePins[i].p[1], big: true });
+      p = plateTf.toW(cfg.string.seat); out.push({ k: 'seat', i: 0, x: p[0], y: p[1], big: true });
+    }
+    if (target === 'tracks') ['lower', 'upper'].forEach(function (n) { for (i = 0; i < cfg.tracks[n].length; i++) out.push({ k: 'track', n: n, i: i, x: cfg.tracks[n][i][0], y: cfg.tracks[n][i][1] }); });
+    return out;
+  }
+  function drawHandles() {
+    var hs = handleList();
+    for (var i = 0; i < hs.length; i++) {
+      var h = hs[i], s = h.big ? 6 : 3.5, on = sel && sel.k === h.k && sel.i === h.i && sel.n === h.n;
+      ctx.fillStyle = on ? col.accent : col.bg; ctx.strokeStyle = col.accent; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.rect(sx(h.x) - s, sy(h.y) - s, 2 * s, 2 * s); ctx.fill(); ctx.stroke();
+      if (h.k === 'seat') label('string start', sx(h.x) + 9, sy(h.y) - 8, col.accent);
+    }
+  }
+
+  // ---------- configuration-space map ----------
+  function computeMap() { map = sim.kin.ok ? E.cspace(cfg, 150, 96) : null; draw(); }
+  function scheduleMap() { clearTimeout(mapTimer); mapTimer = setTimeout(computeMap, 120); }
+  function hexRGB(c) { var m = /^#?([0-9a-f]{6})$/i.exec(c); if (!m) return [128, 128, 128]; var n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  function drawMap() {
+    var w = mapCv.width, h = mapCv.height; mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.fillStyle = col.free; mctx.fillRect(0, 0, w, h);
+    if (!map) return;
+    var L = 34 * dpr, B = 22 * dpr, pw = w - L - 6 * dpr, ph = h - B - 6 * dpr, T = 6 * dpr;
+    var img = mctx.createImageData(map.nT, map.nTh), c1 = hexRGB(col.pin), c2 = hexRGB(col.string), c0 = hexRGB(col.free);
+    for (var k = 0; k < map.nTh; k++) for (var i = 0; i < map.nT; i++) {
+      var v = map.data[k * map.nT + i], c = v === 1 ? c1 : v === 2 ? c2 : c0, o = ((map.nTh - 1 - k) * map.nT + (map.nT - 1 - i)) * 4; // rear stop on the right, as in the main view
+      img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = v ? 215 : 255;
+    }
+    var tmp = document.createElement('canvas'); tmp.width = map.nT; tmp.height = map.nTh; tmp.getContext('2d').putImageData(img, 0, 0);
+    mctx.imageSmoothingEnabled = false; mctx.drawImage(tmp, L, T, pw, ph);
+    function mx(t) { return L + (1 - t / map.tMax) * pw; } function my(th) { return T + (1 - (th - cfg.nut.thMin) / (cfg.nut.thMax - cfg.nut.thMin)) * ph; }
+    mctx.lineWidth = dpr;
+    if (cfg.actuator.enabled) { mctx.fillStyle = col.accent; mctx.globalAlpha = 0.16; var ax0 = mx(cfg.actuator.onAt), ax1 = mx(cfg.actuator.offAt), ay = my(Math.min(cfg.actuator.angle, cfg.nut.thMax)); mctx.fillRect(ax0, ay, ax1 - ax0, T + ph - ay); mctx.globalAlpha = 1; }
+    var latchAt = cfg.parts.sear ? 0 : cfg.sear.enabled ? cfg.sear.engageAt : null;
+    if (latchAt !== null) { mctx.strokeStyle = col.good; mctx.setLineDash([4 * dpr, 3 * dpr]); mctx.beginPath(); mctx.moveTo(L, my(latchAt)); mctx.lineTo(L + pw, my(latchAt)); mctx.stroke(); mctx.setLineDash([]); }
+    var tr = sim.trace;
+    mctx.lineWidth = 2 * dpr;
+    for (var s = 1; s < tr.length; s++) { mctx.strokeStyle = tr[s][2] > 0 ? col.good : col.ink; mctx.beginPath(); mctx.moveTo(mx(tr[s - 1][0]), my(tr[s - 1][1])); mctx.lineTo(mx(tr[s][0]), my(tr[s][1])); mctx.stroke(); }
+    mctx.fillStyle = col.ink; mctx.beginPath(); mctx.arc(mx(sim.t), my(sim.th), 4 * dpr, 0, 6.2832); mctx.fill(); mctx.strokeStyle = col.bg; mctx.lineWidth = dpr; mctx.stroke();
+    mctx.fillStyle = col.muted; mctx.font = (10 * dpr) + 'px "IBM Plex Mono", ui-monospace, monospace'; mctx.textAlign = 'right';
+    var ts = cfg.nut.thMax - cfg.nut.thMin > 60 ? 20 : 10;
+    for (var a = Math.ceil(cfg.nut.thMin / ts) * ts; a <= cfg.nut.thMax; a += ts) mctx.fillText(a + '°', L - 4 * dpr, my(a) + 3 * dpr);
+    mctx.textAlign = 'center';
+    for (var t = 0; t <= map.tMax + 1e-6; t += 10) mctx.fillText(t, mx(t), T + ph + 13 * dpr);
+    mctx.strokeStyle = col.line; mctx.strokeRect(L + 0.5, T + 0.5, pw, ph);
+  }
+
+  // ---------- panel ----------
+  function fmt(v, n) { return (Math.abs(v) < 5e-4 ? 0 : v).toFixed(n === undefined ? 2 : n); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function getPath(o, path) { return path.split('.').reduce(function (a, k) { return a[k]; }, o); }
+  function setPath(o, path, v) { var ks = path.split('.'), l = ks.pop(); ks.reduce(function (a, k) { return a[k]; }, o)[l] = v; }
+  function idOf(path) { return 'in-' + path.replace(/\./g, '-'); }
+  function num(path, lab, step, unit) { return '<label class="f"><span>' + lab + '</span><input type="number" id="' + idOf(path) + '" data-path="' + path + '" step="' + (step || 0.1) + '" value="' + (+getPath(cfg, path)).toFixed(3).replace(/\.?0+$/, '') + '"><em>' + (unit === undefined ? 'mm' : unit) + '</em></label>'; }
+  function chk(path, lab) { return '<label class="c"><input type="checkbox" id="' + idOf(path) + '" data-path="' + path + '"' + (getPath(cfg, path) ? ' checked' : '') + '><span>' + lab + '</span></label>'; }
+  function selc(path, lab, opts, numeric) { var cur = getPath(cfg, path); return '<label class="f"><span>' + lab + '</span><select id="' + idOf(path) + '" data-path="' + path + '"' + (numeric ? ' data-num="1"' : '') + '>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select><em></em></label>'; }
+  function cell(path, type, val, step) { return '<input type="' + type + '" id="' + idOf(path) + '" data-path="' + path + '"' + (type === 'number' ? ' step="' + (step || 0.1) + '" value="' + fmt(val) + '"' : type === 'checkbox' ? (val ? ' checked' : '') : ' value="' + esc(val || '') + '"') + '>'; }
+  function renderParams() {
+    var h = '', real = !!cfg.parts.sear;
+    h += '<h4>Nut</h4><div class="grid">' + num('nut.pivot.0', 'Axis x') + num('nut.pivot.1', 'Axis y') + num('nut.thMax', 'Open stop', 1, 'deg') + num('nut.thMin', 'Rear stop', 1, 'deg') + '</div>';
+    h += '<div class="grid">' + selc('nut.bias', 'Spring', [['latched', 'pushes it shut'], ['open', 'pushes it open'], ['none', 'none (stays put)']]) + selc('nut.start', 'Starts', [['latched', 'shut and latched'], ['open', 'open, as after a shot']]) + '</div>';
+    if (real) {
+      h += '<h4>Sear and trigger (real parts)</h4><div class="grid">' + num('parts.sear.pivot.0', 'Sear axis x') + num('parts.sear.pivot.1', 'Sear axis y') + num('parts.sear.min', 'Sear min', 1, 'deg') + num('parts.sear.max', 'Sear max', 1, 'deg') + '</div>';
+      h += '<div class="grid">' + selc('parts.sear.spring', 'Sear spring', [[1, 'turns it +'], [-1, 'turns it −'], [0, 'none']], true) + num('mu', 'Friction', 0.05, '') + '</div>';
+      if (cfg.parts.trigger) h += '<div class="grid">' + num('parts.trigger.pivot.0', 'Trigger axis x') + num('parts.trigger.pivot.1', 'Trigger axis y') + num('parts.trigger.min', 'Trigger min', 1, 'deg') + num('parts.trigger.max', 'Trigger max', 1, 'deg') + num('parts.trigger.pullTo', 'Finger pulls to', 1, 'deg') + selc('parts.trigger.spring', 'Trigger spring', [[-1, 'turns it −'], [1, 'turns it +'], [0, 'none']], true) + '</div>';
+      h += '<p class="hint">Angles are from the CAD pose, positive anticlockwise in this view. A part turns under a push only when the push is more than atan(friction) off the line to its axis.</p>';
+    } else {
+      h += '<h4>Sear (idealised)</h4><div class="grid">' + chk('sear.enabled', 'Latches the nut') + num('sear.engageAt', 'Latches at', 0.5, 'deg') + num('mu', 'Friction', 0.05, '') + '</div>';
+    }
+    h += '<h4>Tilts (idealised)</h4><div class="grid">' + chk('actuator.enabled', 'Open the nut on the cocking stroke') + num('actuator.angle', 'Open to at least', 1, 'deg') + num('actuator.onAt', 'From travel', 0.5) + num('actuator.offAt', 'Until travel', 0.5) + '</div>';
+    h += '<h4>String</h4><div class="grid">' + num('string.r', 'Radius') + num('string.y0', 'Height') + num('string.floor', 'Lowest centre') + num('travelMax', 'Travel shown', 5) + '</div>';
+    h += '<h4>Pins on the slider</h4><table class="pins"><thead><tr><th>Name</th><th>x</th><th>y</th><th>r</th><th title="Crosses the nut plane, so it can hit the nut">hits nut</th><th></th></tr></thead><tbody>';
+    cfg.slider.pins.forEach(function (p, i) {
+      var b = 'slider.pins.' + i;
+      h += '<tr><td>' + cell(b + '.name', 'text', p.name) + '</td><td>' + cell(b + '.p.0', 'number', p.p[0]) + '</td><td>' + cell(b + '.p.1', 'number', p.p[1]) + '</td><td>' + cell(b + '.r', 'number', p.r) + '</td><td>' + cell(b + '.hitsNut', 'checkbox', p.hitsNut !== false) + '</td><td>' + (i > 1 ? '<button type="button" class="x" data-del-pin="' + i + '" title="Remove pin">×</button>' : '<span class="tag">track</span>') + '</td></tr>';
+    });
+    h += '</tbody></table>';
+    if (cfg.bushings.length) {
+      h += '<table class="pins"><thead><tr><th>Bushing</th><th>on rod</th><th>turns with</th><th>hits nut</th><th></th></tr></thead><tbody>';
+      cfg.bushings.forEach(function (b, i) {
+        var p = 'bushings.' + i;
+        h += '<tr><td>' + cell(p + '.name', 'text', b.name) + '</td><td><select id="' + idOf(p + '.pin') + '" data-path="' + p + '.pin" data-num="1">' + cfg.slider.pins.map(function (q, j) { return '<option value="' + j + '"' + (b.pin === j ? ' selected' : '') + '>' + esc(q.name || j) + '</option>'; }).join('') + '</select></td><td><select id="' + idOf(p + '.follow') + '" data-path="' + p + '.follow"><option value="track"' + (b.follow !== 'plate' ? ' selected' : '') + '>track</option><option value="plate"' + (b.follow === 'plate' ? ' selected' : '') + '>plate</option></select></td><td>' + cell(p + '.hitsNut', 'checkbox', b.hitsNut !== false) + '</td><td><button type="button" class="x" data-del-bush="' + i + '" title="Remove bushing">×</button></td></tr>';
+      });
+      h += '</tbody></table>';
+    }
+    h += '<div class="row"><button type="button" id="add-pin">Add a pin on the slider</button><button type="button" id="add-fpin">Add a pin on the frame</button><button type="button" id="add-bush">Add a bushing</button></div>';
+    if (cfg.framePins.length) {
+      h += '<table class="pins"><thead><tr><th>Frame pin</th><th>x</th><th>y</th><th>r</th><th></th></tr></thead><tbody>';
+      cfg.framePins.forEach(function (p, i) { var b = 'framePins.' + i; h += '<tr><td>' + cell(b + '.name', 'text', p.name) + '</td><td>' + cell(b + '.p.0', 'number', p.p[0]) + '</td><td>' + cell(b + '.p.1', 'number', p.p[1]) + '</td><td>' + cell(b + '.r', 'number', p.r) + '</td><td><button type="button" class="x" data-del-fpin="' + i + '" title="Remove pin">×</button></td></tr>'; });
+      h += '</tbody></table>';
+    }
+    h += '<h4>Move a whole part</h4><div class="grid"><label class="f"><span>Tracks dx</span><input type="number" id="shift-tx" step="0.1" value="0"><em>mm</em></label><label class="f"><span>Tracks dy</span><input type="number" id="shift-ty" step="0.1" value="0"><em>mm</em></label><label class="f"><span>Nut shape dx</span><input type="number" id="shift-nx" step="0.1" value="0"><em>mm</em></label><label class="f"><span>Nut shape dy</span><input type="number" id="shift-ny" step="0.1" value="0"><em>mm</em></label><label class="f"><span>Rear stop earlier by</span><input type="number" id="shift-stop" step="0.1" value="0"><em>mm</em></label></div><div class="row"><button type="button" id="apply-shift">Apply the move</button><button type="button" id="simplify">Thin out vertices</button></div>';
+    $('params').innerHTML = h; $('notes').value = cfg.notes || '';
+    document.querySelectorAll('[data-needs]').forEach(function (b) { b.hidden = b.dataset.needs === 'bush' ? !cfg.bushings.length : !cfg.parts[b.dataset.needs]; });
+  }
+  function renderConfigs() {
+    $('cfg-select').innerHTML = store.configs.map(function (c, i) { return '<option value="' + i + '"' + (i === store.active ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('');
+    $('cfg-name').value = cfg.name;
+  }
+  function pill(id, text, cls) { var e = $(id); e.textContent = text; e.className = 'pill ' + (cls || ''); }
+  function renderStatus() {
+    var real = !!sim.searB, held = real ? sim.latched : sim.sear;
+    $('t-val').textContent = fmt(sim.t, 1); $('travel').max = sim.tMax; $('travel').value = sim.t;
+    $('r-th').textContent = fmt(sim.th, 1) + '°'; $('r-gap').textContent = sim.pinGap > 50 ? 'n/a' : fmt(sim.pinGap) + ' mm';
+    $('r-parts').textContent = real ? fmt(sim.searB.deg, 1) + '° / ' + (sim.trigB ? fmt(sim.trigB.deg, 1) + '°' : 'n/a') : 'idealised';
+    $('r-str').textContent = '(' + fmt(sim.sx, 1) + ', ' + fmt(sim.sy, 1) + ')';
+    $('r-over').textContent = fmt(Math.max(0, sim.metrics.maxStringX - sim.sx)) + ' mm';
+    var wedge = sim.push !== null && sim.push <= sim.minPush + 6;
+    $('r-push').textContent = sim.push === null ? 'no contact' : fmt(sim.push, 0) + '°' + (sim.push <= sim.minPush ? ' (wedges)' : wedge ? ' (close to wedging)' : '');
+    $('r-push').style.color = wedge ? col.warn : '';
+    pill('p-sear', real ? (held ? 'Sear holds the nut' : 'Nut not held') : cfg.sear.enabled ? (held ? 'Sear latched' : 'Sear free') : 'No sear', held ? 'good' : '');
+    pill('p-hold', 'String on ' + ({ slider: 'slider hook', nut: 'nut', brace: 'brace', free: 'nothing' })[sim.holder], sim.holder === 'nut' && held ? 'good' : '');
+    pill('p-act', sim.pull ? 'Trigger pulled' : sim.act ? 'Tilts holding nut open' : cfg.actuator.enabled ? 'Tilts idle' : 'No tilts', sim.act || sim.pull ? 'warn' : '');
+    var v = $('verdict');
+    if (!sim.kin.ok) { v.className = 'verdict bad'; v.textContent = 'The slider cannot be assembled on these tracks. Move a rod or a track.'; }
+    else if (sim.interf) { v.className = 'verdict bad'; v.textContent = 'Interference ' + fmt(sim.interf) + ' mm: ' + sim.interfWhat + '.'; }
+    else if (sim.captured()) { v.className = 'verdict good'; v.textContent = 'Latched. The string sits on the claw and the sear holds the nut.'; }
+    else { v.className = 'verdict'; v.textContent = sim.metrics.maxInterf > 0.05 ? 'Clear now. Earlier in this cycle: ' + fmt(sim.metrics.maxInterf) + ' mm interference at ' + fmt(sim.metrics.interfAt, 1) + ' mm travel (' + sim.metrics.interfWhat + ').' : 'No interference so far in this cycle.'; }
+    var ev = sim.events.slice(-7).reverse().map(function (e) { return '<li><b>' + fmt(e.t, 1) + '</b> ' + esc(e.msg) + '</li>'; }).join('');
+    $('events').innerHTML = ev || '<li>Nothing yet.</li>';
+    $('undo').disabled = history.length < 2; $('redo').disabled = !redoStack.length;
+  }
+  function refreshAll(full) { if (full) { renderParams(); renderConfigs(); } renderStatus(); draw(); }
+  function changed(commit) { sim.refresh(); renderStatus(); draw(); scheduleMap(); if (commit) { snapshot(); save(); } }
+  function loadConfig(c) { cfg = norm(c); store.configs[store.active] = cfg; sim.setConfig(cfg); sel = null; if (!shapeFor(target === 'bush' ? 'bush' : target, 0) && ['sear', 'trigger', 'bush'].indexOf(target) >= 0) setTarget('nut'); home(); refreshAll(true); computeMap(); }
+
+  // ---------- transport ----------
+  function stop() { if (anim) cancelAnimationFrame(anim); anim = null; }
+  function run(to, then) {
+    stop(); var last = performance.now();
+    (function tick(now) {
+      var dt = Math.min(0.05, (now - last) / 1000); last = now;
+      var speed = +$('speed').value, d = to - sim.t, s = Math.sign(d) * Math.min(Math.abs(d), speed * dt);
+      sim.moveTo(sim.t + s); renderStatus(); draw();
+      if (Math.abs(to - sim.t) > 1e-6) anim = requestAnimationFrame(tick); else { anim = null; sim.settle(40); renderStatus(); draw(); if (then) then(); }
+    })(last);
+  }
+  function fireAnim() {
+    stop(); sim.fire(); var n = 0, lastX = 1e9, lastTh = 1e9, still = 0;
+    (function tick() {
+      sim.settle(6); renderStatus(); draw();
+      still = Math.abs(sim.sx - lastX) < 1e-3 && Math.abs(sim.th - lastTh) < 1e-3 ? still + 1 : 0; lastX = sim.sx; lastTh = sim.th;
+      if (sim.fired && still < 12 && n++ < 500) anim = requestAnimationFrame(tick); else { anim = null; sim.release(); sim.settle(40); renderStatus(); draw(); }
+    })();
+  }
+  function resultText(r) { return r.ok ? 'Pass' : !r.captured ? 'No latch' : r.maxInterf >= 0.05 ? 'Jam' : 'No release'; }
+  var HEAD = '<table class="res"><thead><tr><th>Config</th><th>Result</th><th>Latch at</th><th>Nut at rear stop</th><th>Interference</th><th>Overtravel</th><th>Min push angle</th></tr></thead><tbody>';
+  function resultRow(name, r) {
+    return '<tr><td>' + esc(name) + '</td><td><span class="pill ' + (r.ok ? 'good' : 'bad') + '">' + resultText(r) + '</span></td><td>' + (r.latchT === null ? '–' : fmt(r.latchT, 1)) + '</td><td>' + fmt(r.thRear, 1) + '°</td><td>' + fmt(r.maxInterf) + '</td><td>' + (r.overtravel === null ? '–' : fmt(r.overtravel)) + '</td><td>' + (r.minPush >= 90 ? '–' : fmt(r.minPush, 0) + '°') + '</td></tr>';
+  }
+
+  // ---------- events ----------
+  function pos(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  function hit(p) { var hs = handleList(), best = null, bd = 10; for (var i = 0; i < hs.length; i++) { var d = Math.hypot(sx(hs[i].x) - p[0], sy(hs[i].y) - p[1]); if (d < bd) { bd = d; best = hs[i]; } } return best; }
+  function r3(v) { return Math.round(v * 1000) / 1000; }
+  function applyHandle(h, w) {
+    var s = shapeFor(h.k, h.n);
+    if (s) s.poly[h.i] = s.tf.toL(w).map(r3);
+    else if (h.k === 'pivot') cfg.nut.pivot = w.map(r3);
+    else if (h.k === 'spivot') cfg.parts.sear.pivot = w.map(r3);
+    else if (h.k === 'tpivot') cfg.parts.trigger.pivot = w.map(r3);
+    else if (h.k === 'pin') cfg.slider.pins[h.i].p = plateTf.toL(w).map(r3);
+    else if (h.k === 'fpin') cfg.framePins[h.i].p = w.map(r3);
+    else if (h.k === 'seat') cfg.string.seat = plateTf.toL(w).map(r3);
+    else if (h.k === 'track') cfg.tracks[h.n][h.i] = w.map(r3);
+  }
+  cv.addEventListener('pointerdown', function (e) {
+    var p = pos(e), w = [wx(p[0]), wy(p[1])]; cv.setPointerCapture(e.pointerId); stop();
+    if (mode === 'edit') {
+      var h = hit(p);
+      if (h) { sel = h; drag = e.shiftKey && (h.k === 'track' || shapeFor(h.k, h.n)) ? { type: 'shape', h: h, last: w } : { type: 'handle', h: h }; draw(); return; }
+      sel = null;
+    } else {
+      var l = plateTf.toL(w);
+      if (E.polySD(cfg.slider.poly, l[0], l[1]).d < 0) { drag = { type: 'travel', x: p[0], t: sim.t }; return; }
+    }
+    drag = { type: 'pan', x: p[0], y: p[1], ox: view.ox, oy: view.oy }; draw();
+  });
+  cv.addEventListener('pointermove', function (e) {
+    var p = pos(e), w = [wx(p[0]), wy(p[1])];
+    $('cursor').textContent = 'x ' + fmt(w[0], 1) + '  y ' + fmt(w[1], 1) + ' mm';
+    if (!drag) { cv.style.cursor = mode === 'edit' && hit(p) ? 'move' : ''; return; }
+    if (drag.type === 'pan') { view.ox = drag.ox + p[0] - drag.x; view.oy = drag.oy + p[1] - drag.y; draw(); }
+    else if (drag.type === 'travel') { sim.moveTo(drag.t - (p[0] - drag.x) / view.scale); renderStatus(); draw(); }
+    else if (drag.type === 'handle') { applyHandle(drag.h, w); drag.moved = true; changed(false); }
+    else if (drag.type === 'shape') {
+      drag.moved = true;
+      if (drag.h.k === 'track') { var dx = w[0] - drag.last[0], dy = w[1] - drag.last[1]; cfg.tracks[drag.h.n].forEach(function (q) { q[0] = r3(q[0] + dx); q[1] = r3(q[1] + dy); }); }
+      else { var s = shapeFor(drag.h.k, drag.h.n), a = s.tf.toL(drag.last), b = s.tf.toL(w); s.poly.forEach(function (q) { q[0] = r3(q[0] + b[0] - a[0]); q[1] = r3(q[1] + b[1] - a[1]); }); }
+      drag.last = w; changed(false);
+    }
+  });
+  function endDrag() { if (drag && drag.moved) { changed(true); renderParams(); } drag = null; }
+  cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+  cv.addEventListener('wheel', function (e) { e.preventDefault(); var p = pos(e), w = [wx(p[0]), wy(p[1])], f = Math.exp(-e.deltaY * 0.0015); view.scale = E.clamp(view.scale * f, 2, 400); view.ox = p[0] - w[0] * view.scale; view.oy = p[1] + w[1] * view.scale; draw(); }, { passive: false });
+  cv.addEventListener('dblclick', function (e) { // insert a vertex on the nearest edge of the part being edited
+    if (mode !== 'edit') return; var p = pos(e), w = [wx(p[0]), wy(p[1])], cands = [], i;
+    if (target === 'tracks') ['lower', 'upper'].forEach(function (n) { cands.push({ k: 'track', n: n, poly: cfg.tracks[n], l: w, closed: false }); });
+    else if (target === 'bush') for (i = 0; i < sim.bush.length; i++) cands.push({ k: 'bush', n: i });
+    else cands.push({ k: target });
+    var best = null;
+    cands.forEach(function (c) {
+      if (c.k !== 'track') { var s = shapeFor(c.k, c.n); if (!s) return; c.poly = s.poly; c.l = s.tf.toL(w); c.closed = true; }
+      var m = c.poly.length;
+      for (var j = c.closed ? 0 : 1; j < m; j++) { var a = c.poly[(j + m - 1) % m], b = c.poly[j], ex = b[0] - a[0], ey = b[1] - a[1], t = E.clamp(((c.l[0] - a[0]) * ex + (c.l[1] - a[1]) * ey) / (ex * ex + ey * ey || 1), 0, 1), d = Math.hypot(c.l[0] - a[0] - t * ex, c.l[1] - a[1] - t * ey); if (!best || d < best.d) best = { d: d, c: c, j: j }; }
+    });
+    if (!best || best.d * view.scale > 14) return;
+    best.c.poly.splice(best.j, 0, best.c.l.map(r3)); sel = { k: best.c.k, n: best.c.n, i: best.j }; changed(true);
+  });
+  function deleteSel() {
+    if (!sel) return; var s = shapeFor(sel.k, sel.n), poly = s ? s.poly : sel.k === 'track' ? cfg.tracks[sel.n] : null;
+    if (!poly || poly.length <= (sel.k === 'track' ? 2 : 3)) return; poly.splice(sel.i, 1); sel = null; changed(true);
+  }
+  cv.addEventListener('contextmenu', function (e) { e.preventDefault(); if (mode !== 'edit') return; var h = hit(pos(e)); if (h) { sel = h; deleteSel(); } });
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if ((e.key === 'Delete' || e.key === 'Backspace') && mode === 'edit') { deleteSel(); e.preventDefault(); }
+    else if (e.key === 'z' && (e.ctrlKey || e.metaKey)) { if (e.shiftKey) redo(); else undo(); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft') { stop(); sim.moveTo(sim.t + (e.shiftKey ? 1 : 0.1)); renderStatus(); draw(); }
+    else if (e.key === 'ArrowRight') { stop(); sim.moveTo(sim.t - (e.shiftKey ? 1 : 0.1)); renderStatus(); draw(); }
+  });
+  function undo() { if (history.length < 2) return; redoStack.push(history.pop()); loadConfig(JSON.parse(history[history.length - 1])); save(); }
+  function redo() { if (!redoStack.length) return; var s = redoStack.pop(); history.push(s); loadConfig(JSON.parse(s)); save(); }
+
+  $('travel').addEventListener('input', function () { stop(); sim.moveTo(+this.value); renderStatus(); draw(); });
+  $('b-reset').addEventListener('click', function () { stop(); sim.reset(); renderStatus(); draw(); });
+  $('b-cock').addEventListener('click', function () { run(0); });
+  $('b-return').addEventListener('click', function () { run(sim.tMax); });
+  $('b-fire').addEventListener('click', fireAnim);
+  $('b-cycle').addEventListener('click', function () { stop(); sim.reset(); run(0, function () { run(sim.tMax); }); });
+  $('b-test').addEventListener('click', function () {
+    stop(); var r = sim.autoTest(); renderStatus(); draw();
+    $('test-out').innerHTML = HEAD + resultRow(cfg.name, r) + '</tbody></table>' + (r.maxInterf >= 0.05 ? '<p class="hint">Worst interference at ' + fmt(r.interfAt, 1) + ' mm travel: ' + esc(r.interfWhat) + '.</p>' : '');
+  });
+  $('b-all').addEventListener('click', function () {
+    stop(); var rows = '', i = 0; $('test-out').innerHTML = '<p class="hint">Running…</p>';
+    (function next() {
+      if (i >= store.configs.length) { $('test-out').innerHTML = HEAD + rows + '</tbody></table>'; return; }
+      var c = clone(store.configs[i]); rows += resultRow(c.name, new E.Sim(c).autoTest()); i++; setTimeout(next, 0);
+    })();
+  });
+  $('b-tol').addEventListener('click', function () {
+    stop(); var n = 7, half = +$('tol-range').value, cells = [], k = 0, out = $('tol-out'); out.innerHTML = '<p class="hint">Running 49 cycles…</p>';
+    (function next() {
+      if (k >= n * n) {
+        var h = '<div class="tol" style="grid-template-columns:repeat(' + n + ',1fr)">', pass = 0;
+        for (var j = n - 1; j >= 0; j--) for (var i = 0; i < n; i++) { var c = cells[j * n + i]; pass += c.ok ? 1 : 0; h += '<i class="' + (c.ok ? 'ok' : 'no') + (i === 3 && j === 3 ? ' mid' : '') + '" title="dx ' + fmt(c.dx, 1) + ', dy ' + fmt(c.dy, 1) + ' mm: ' + resultText(c) + '"></i>'; }
+        out.innerHTML = h + '</div><p class="hint">' + pass + ' of 49 positions pass. Each cell moves the nut axis by up to ±' + half + ' mm (x across, y up); the outlined cell is the nominal position.</p>'; return;
+      }
+      var i2 = k % n, j2 = (k / n) | 0, c2 = clone(cfg), dx = (i2 - 3) / 3 * half, dy = (j2 - 3) / 3 * half; c2.nut.pivot = [cfg.nut.pivot[0] + dx, cfg.nut.pivot[1] + dy];
+      var r = new E.Sim(c2).autoTest(); r.dx = dx; r.dy = dy; cells[k] = r; k++; setTimeout(next, 0);
+    })();
+  });
+  function moveStop(c, d) { c.tracks.lower[0][0] = r3(c.tracks.lower[0][0] - d); }
+  $('b-sweep').addEventListener('click', function () { // where may the slider's rear stop sit?
+    stop(); var ds = [], k = 0, cells = [], out = $('sweep-out'); for (var d = -0.6; d <= 1.61; d += 0.1) ds.push(Math.round(d * 10) / 10);
+    out.innerHTML = '<p class="hint">Running ' + ds.length + ' cycles…</p>';
+    (function next() {
+      if (k >= ds.length) {
+        var pass = cells.filter(function (c) { return c.ok; }), h = '<div class="sweep">';
+        cells.forEach(function (c) { h += '<i class="' + (c.ok ? 'ok' : !c.captured ? 'none' : 'no') + (c.d === 0 ? ' mid' : '') + '" title="' + fmt(c.d, 1) + ' mm: ' + resultText(c) + ', nut at ' + fmt(c.thRear, 1) + ' deg"></i>'; });
+        out.innerHTML = h + '</div><div class="sweepax"><span>' + fmt(ds[0], 1) + '</span><span>rear stop earlier by, mm</span><span>' + fmt(ds[ds.length - 1], 1) + '</span></div><p class="hint">' + (pass.length ? 'Passes from ' + fmt(pass[0].d, 1) + ' to ' + fmt(pass[pass.length - 1].d, 1) + ' mm.' : 'No position passes.') + ' Green passes, red jams (slider driven too far), grey never latches (not far enough). The outlined cell is the stop as it is now.</p>'; return;
+      }
+      var c2 = clone(cfg); moveStop(c2, ds[k]); var r = new E.Sim(c2).autoTest(); r.d = ds[k]; cells.push(r); k++; setTimeout(next, 0);
+    })();
+  });
+  document.querySelectorAll('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { mode = b.dataset.mode; sel = null; document.querySelectorAll('[data-mode]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); $('edit-tools').hidden = mode !== 'edit'; draw(); }); });
+  function setTarget(t) { target = t; sel = null; document.querySelectorAll('[data-target]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.target === t); }); }
+  document.querySelectorAll('[data-target]').forEach(function (b) { b.addEventListener('click', function () { setTarget(b.dataset.target); draw(); }); });
+  $('b-home').addEventListener('click', function () { home(); draw(); });
+  $('b-ref').addEventListener('click', function () { showRef = !showRef; this.setAttribute('aria-pressed', showRef); draw(); });
+  $('undo').addEventListener('click', undo); $('redo').addEventListener('click', redo);
+
+  $('params').addEventListener('input', function (e) {
+    var el = e.target, path = el.dataset.path; if (!path) return;
+    var v = el.type === 'checkbox' ? el.checked : el.type === 'number' || el.dataset.num ? parseFloat(el.value) : el.value;
+    if ((el.type === 'number' || el.dataset.num) && !isFinite(v)) return;
+    setPath(cfg, path, v);
+    if (path === 'nut.start' || path === 'travelMax') { sim.setConfig(cfg); renderStatus(); draw(); scheduleMap(); } else changed(false);
+  });
+  $('params').addEventListener('change', function (e) { if (e.target.dataset.path) { snapshot(); save(); } });
+  $('params').addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.id === 'add-pin') cfg.slider.pins.push({ name: 'pin ' + (cfg.slider.pins.length + 1), p: [-4, 16], r: 1, hitsNut: true });
+    else if (t.id === 'add-fpin') cfg.framePins.push({ name: 'stop ' + (cfg.framePins.length + 1), p: [8, 6], r: 1 });
+    else if (t.id === 'add-bush') { var o = []; for (var a = 0; a < 24; a++) o.push([r3(2.5 * Math.cos(a * Math.PI / 12)), r3(2.5 * Math.sin(a * Math.PI / 12))]); cfg.bushings.push({ name: 'bushing ' + (cfg.bushings.length + 1), pin: 1, follow: 'track', hitsNut: true, poly: o }); }
+    else if (t.dataset.delPin) { var gone = +t.dataset.delPin; cfg.slider.pins.splice(gone, 1); cfg.bushings.forEach(function (b) { if (b.pin === gone) b.pin = 1; else if (b.pin > gone) b.pin--; }); }
+    else if (t.dataset.delFpin) cfg.framePins.splice(+t.dataset.delFpin, 1);
+    else if (t.dataset.delBush) cfg.bushings.splice(+t.dataset.delBush, 1);
+    else if (t.id === 'apply-shift') {
+      var tx = +$('shift-tx').value || 0, ty = +$('shift-ty').value || 0, nx = +$('shift-nx').value || 0, ny = +$('shift-ny').value || 0;
+      ['lower', 'upper'].forEach(function (n) { cfg.tracks[n].forEach(function (q) { q[0] = r3(q[0] + tx); q[1] = r3(q[1] + ty); }); });
+      cfg.nut.poly.forEach(function (q) { q[0] = r3(q[0] + nx); q[1] = r3(q[1] + ny); });
+      moveStop(cfg, +$('shift-stop').value || 0);
+    } else if (t.id === 'simplify') { cfg.nut.poly = thin(cfg.nut.poly, 0.06); cfg.slider.poly = thin(cfg.slider.poly, 0.06); }
+    else return;
+    if (target === 'bush' && !cfg.bushings.length) setTarget('nut');
+    renderParams(); changed(true);
+  });
+  function thin(poly, tol) { // drop vertices that sit within tol of the line through their neighbours
+    var out = poly.slice(), again = true;
+    while (again && out.length > 8) { again = false; for (var i = 0; i < out.length; i++) { var a = out[(i + out.length - 1) % out.length], b = out[i], c = out[(i + 1) % out.length], ex = c[0] - a[0], ey = c[1] - a[1], l = Math.hypot(ex, ey) || 1; if (Math.abs((b[0] - a[0]) * ey - (b[1] - a[1]) * ex) / l < tol) { out.splice(i, 1); again = true; i++; } } }
+    return out;
+  }
+  $('notes').addEventListener('change', function () { cfg.notes = this.value; snapshot(); save(); });
+
+  // configurations
+  function activate(i) { stop(); store.active = i; history = []; redoStack = []; loadConfig(store.configs[i]); snapshot(); save(); }
+  $('cfg-select').addEventListener('change', function () { activate(+this.value); });
+  $('cfg-name').addEventListener('change', function () { cfg.name = this.value || 'Untitled'; renderConfigs(); snapshot(); save(); });
+  $('cfg-dup').addEventListener('click', function () { var c = clone(cfg); c.name = cfg.name + ' copy'; store.configs.push(c); activate(store.configs.length - 1); $('cfg-name').focus(); $('cfg-name').select(); });
+  $('cfg-del').addEventListener('click', function () {
+    if (store.configs.length < 2) { flash('Keep at least one configuration.'); return; }
+    if (this.dataset.armed !== '1') { this.dataset.armed = '1'; this.textContent = 'Click again to delete'; var b = this; setTimeout(function () { b.dataset.armed = ''; b.textContent = 'Delete'; }, 2500); return; }
+    this.dataset.armed = ''; this.textContent = 'Delete'; store.configs.splice(store.active, 1); activate(Math.max(0, store.active - 1));
+  });
+  $('cfg-cad').addEventListener('click', function () {
+    var b = cfg.parts.sear ? Defaults.withParts(GEOM, E) : Defaults.baseline(GEOM);
+    cfg.nut.poly = b.nut.poly; cfg.nut.pivot = b.nut.pivot; cfg.slider = b.slider; cfg.tracks = b.tracks; cfg.string = b.string; cfg.framePins = []; cfg.bushings = b.bushings || [];
+    if (cfg.parts.sear) { cfg.parts.sear.poly = b.parts.sear.poly; cfg.parts.sear.pivot = b.parts.sear.pivot; cfg.parts.trigger.poly = b.parts.trigger.poly; cfg.parts.trigger.pivot = b.parts.trigger.pivot; }
+    loadConfig(cfg); snapshot(); save(); flash('Geometry restored from the STEP export.');
+  });
+  $('cfg-restore').addEventListener('click', function () { builtins().forEach(function (b) { store.configs.push(norm(b)); }); renderConfigs(); save(); flash('Added fresh copies of the starting configurations.'); });
+  function flash(msg) { var f = $('flash'); f.textContent = msg; f.hidden = false; clearTimeout(flash.t); flash.t = setTimeout(function () { f.hidden = true; }, 3500); }
+  function copy(text, what) { var done = function () { flash(what + ' copied to the clipboard.'); }, fail = function () { $('io-text').value = text; $('io').hidden = false; $('io-text').select(); flash('Copy was blocked. The text is in the box below: select it and copy.'); }; try { navigator.clipboard.writeText(text).then(done, fail); } catch (e) { fail(); } }
+  $('cfg-copy').addEventListener('click', function () { copy(JSON.stringify(cfg), 'Configuration'); });
+  $('cfg-paste').addEventListener('click', function () { $('io').hidden = !$('io').hidden; if (!$('io').hidden) { $('io-text').value = ''; $('io-text').focus(); } });
+  $('io-load').addEventListener('click', function () {
+    try { var c = JSON.parse($('io-text').value); if (!c.nut || !c.slider || !c.tracks) throw new Error('missing parts'); c.name = (c.name || 'Pasted') + ''; store.configs.push(norm(c)); activate(store.configs.length - 1); $('io').hidden = true; flash('Configuration added.'); }
+    catch (err) { flash('That text is not a configuration from this tool. Paste the full JSON from Copy JSON.'); }
+  });
+  function dxf(poly) { var s = '0\nSECTION\n2\nENTITIES\n0\nPOLYLINE\n8\n0\n66\n1\n70\n1\n'; poly.forEach(function (p) { s += '0\nVERTEX\n8\n0\n10\n' + (-p[0]) + '\n20\n' + p[1] + '\n30\n0.0\n'; }); return s + '0\nSEQEND\n0\nENDSEC\n0\nEOF\n'; }
+  $('dxf-nut').addEventListener('click', function () { copy(dxf(cfg.nut.poly), 'Nut outline (DXF text)'); });
+  $('dxf-plate').addEventListener('click', function () { copy(dxf(cfg.slider.poly), 'Slider plate outline (DXF text)'); });
+  $('dxf-bush').addEventListener('click', function () { if (cfg.bushings.length) copy(dxf(cfg.bushings[0].poly.map(function (p) { return [-p[0], -p[1]]; })), 'First bushing outline (DXF text)'); });
+
+  // ---------- start ----------
+  function boot() { readColors(); fit(); home(); refreshAll(true); computeMap(); }
+  window.addEventListener('resize', function () { fit(); draw(); });
+  new MutationObserver(function () { readColors(); draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { readColors(); draw(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  boot();
+  window.__bench = { sim: function () { return sim; }, cfg: function () { return cfg; } };
+})();
+</script>
+</body>
+</html>
