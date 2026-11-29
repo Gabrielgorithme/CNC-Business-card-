@@ -61,7 +61,8 @@
     var st = document.createElement("span"); st.className = "v3d-status"; st.setAttribute("role", "status");
     var cutB = document.createElement("button"); cutB.type = "button"; cutB.className = "v3d-cut"; cutB.setAttribute("aria-pressed", "false"); cutB.disabled = true; cutB.textContent = t.cut;
     bar.appendChild(st); bar.appendChild(cutB); host.appendChild(stage); host.appendChild(bar);
-    fig.classList.add("is-3d"); fig.appendChild(host); b3.remove(); st.textContent = t.loading;
+    fig.after(host); fig.parentNode.classList.add("has-3d"); b3.remove(); st.textContent = t.loading;
+    host.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
     import(new URL(b3.getAttribute("data-module"), document.baseURI).href)
       .then(function (m) { m.open(host, new URL(b3.getAttribute("data-model"), document.baseURI).href, t); })
       .catch(function () { st.textContent = t.error; });
