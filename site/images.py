@@ -23,7 +23,7 @@ IMAGES = {
     "stard-tank":      (SRC / "04-rexus-stard/2-pcm-tank.webp", None, (480, 709)),
     "stard-module":    (SRC / "04-rexus-stard/1-module-crop.webp", None, (480, 709)),
     "crossbow-cad":    (SRC / "03-crossbow/1-cad.png", None, (490,)),
-    "crossbow-proto":  (SRC / "03-crossbow/2-proto-front.webp", (68, 66, 546, 895), (490,)),
+    "crossbow-proto":  (SRC / "03-crossbow/2-proto-front.webp", None, (490,)),
     "crossbow-cam":    (SRC / "03-crossbow/3-cam.webp", (0, 60, 709, 945), (480, 709)),
     "crossbow-top":    (SRC / "03-crossbow/4-proto-top.webp", (0, 190, 709, 720), (480, 709)),
     "crossbow-lever":  (SRC / "03-crossbow/5-lever.webp", (0, 120, 709, 945), (480, 709)),
@@ -53,7 +53,12 @@ meta = {}
 for name, (src, box, widths) in IMAGES.items():
     im = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
     if box: im = im.crop(box)
-    if name == "crossbow-proto": im = im.resize((490, 841), Image.LANCZOS)   # same framing as the CAD view
+    if name == "crossbow-proto":
+        # Map the photo onto the CAD view's frame (490 x 841) so the slider and the banner's split line up.
+        # Scale and offset fitted on the centre column (rail top, string rollers, cam centres):
+        # CAD (265,22) (199,419) (295,440) (192,163) (349,184) <-> photo (327,133) (288,460) (359,488) (259,224) (410,263).
+        im = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
+        im = im.transform((490, 841), Image.AFFINE, data=(0.807, 0, 119.8, 0, 0.845, 109.9), resample=Image.BICUBIC)
     out = []
     for w in widths:
         w = min(w, im.width); h = round(im.height * w / im.width)
