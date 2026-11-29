@@ -42,8 +42,12 @@ export function open(host, modelUrl, t) {
     root = g.scene; root.rotation.x = -Math.PI / 2; scene.add(root);
     const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length();
     cut.constant = c.z;
-    // clear parts (tank, oil) must not hide what's inside them: no depth writes, drawn after the opaque parts
-    root.traverse((o) => { if (o.material) { o.material.clippingPlanes = []; if (o.material.transparent) { o.material.depthWrite = false; o.renderOrder = 1; } } });
+    // clear parts (tank, oil) must not hide what's inside them: no depth writes, drawn after the opaque parts, and
+    // pushed slightly back in depth, because the oil's surface lies exactly on the spring's (Fusion cut the spring out of it)
+    root.traverse((o) => { if (o.material) { o.material.clippingPlanes = []; if (o.material.transparent) { o.material.depthWrite = false; o.material.polygonOffset = true; o.material.polygonOffsetFactor = 2; o.material.polygonOffsetUnits = 8; o.renderOrder = 1; } } });
+    // the spring and magnet are what this sensor is about: drawn after the oil and tank so they show at full strength
+    // (opaque parts in front still hide them, through the depth they wrote)
+    ["spring", "magnet"].forEach((n) => { const o = root.getObjectByName(n); if (o) o.traverse((m) => { if (m.material) { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 1; m.material.depthWrite = true; m.renderOrder = 2; } }); });
     controls.target.copy(c); controls.minDistance = r * 0.6; controls.maxDistance = r * 3;
     const az = 35 * Math.PI / 180, el = 22 * Math.PI / 180, d = r * 1.55;
     home = new THREE.Vector3(c.x + d * Math.cos(el) * Math.sin(az), c.y + d * Math.sin(el), c.z + d * Math.cos(el) * Math.cos(az));

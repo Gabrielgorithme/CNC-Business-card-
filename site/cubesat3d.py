@@ -30,17 +30,21 @@ PRESETS = {     # appearance family -> material
     "green": {"color": lin([0.55, 0.78, 0.5]), "metal": 0.0, "rough": 0.6},            # battery wrap
     "white": {"color": lin([0.92, 0.92, 0.9]), "metal": 0.0, "rough": 0.5},
     "flake": {"color": lin([0.12, 0.25, 0.75]), "metal": 0.0, "rough": 0.45},
-    "clear": {"color": lin([0.92, 0.95, 1.0]), "metal": 0.0, "rough": 0.05, "alpha": 0.16},
+    "clear": {"color": lin([0.92, 0.95, 1.0]), "metal": 0.0, "rough": 0.05, "alpha": 0.1},
 }
 BODIES = {      # specific parts, by Fusion body
-    "Body1:5": {"color": lin([0.94, 0.94, 0.91]), "metal": 0.0, "rough": 0.4},           # the spring, white POM-C
+    "Body1:5": {"color": lin([0.96, 0.96, 0.93]), "metal": 0.0, "rough": 0.35},           # the spring, white POM-C
     "Body1:3": {"color": lin([0.88, 0.87, 0.83]), "metal": 0.55, "rough": 0.3},          # the magnet, nickel-plated NdFeB (less mirror, so it reads inside the tank)
-    "Body1:4": {"color": lin([1.0, 0.8, 0.22]), "metal": 0.0, "rough": 0.05, "alpha": 0.24},   # the oil, golden as in the photo
+    "Body1:4": {"color": lin([1.0, 0.8, 0.22]), "metal": 0.0, "rough": 0.05, "alpha": 0.2},   # the oil, golden as in the photo
     "Body1:1": PRESETS["clear"], "Body1:2": PRESETS["clear"],                             # PMMA tank halves
     "Reeljoint": {"color": lin([0.16, 0.16, 0.17]), "metal": 0.0, "rough": 0.75},        # TPU 60A seal
     "Body1:34": PRESETS["fr4"],                                                          # side board body
     "Body1:158": PRESETS["fr4"],                                                         # main board body
 }
+
+
+# plain names for the parts the viewer treats specially (three.js strips ":" from node names)
+ROLES = {"Body1:5": "spring", "Body1:3": "magnet", "Body1:4": "oil", "Body1:1": "tank-lower", "Body1:2": "tank-upper"}
 
 
 def material_for(body, name):
@@ -235,7 +239,7 @@ def build(obj, mtl, out, report=False):
             if report:
                 rows.append((gname, m, len(tris), pos.min(0) * 1000, pos.max(0) * 1000))
         meshes.append({"name": gname, "primitives": prims})
-        nodes.append({"name": gname, "mesh": len(meshes) - 1})
+        nodes.append({"name": ROLES.get(gname, gname), "mesh": len(meshes) - 1})
 
     gltf = {"asset": {"version": "2.0", "generator": "site/cubesat3d.py"},
             "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}], "nodes": nodes, "meshes": meshes,

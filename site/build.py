@@ -457,6 +457,7 @@ def page(c):
 
 <main>
 <section class="wrap project feature" id="cubesat" aria-labelledby="h-cubesat">
+  <div class="visual">
   <figure class="callouts bleed">
     {img("cubesat-section", c['cs_alt'], "(min-width: 1000px) 55vw, 100vw", prefix=p)}
     <svg class="leaders" viewBox="0 0 976 945" preserveAspectRatio="none" aria-hidden="true">
@@ -468,6 +469,7 @@ def page(c):
     <span class="callout" style="left:3%;top:56.5%">{L(call[2], weight=1/9)}</span>
     <button type="button" class="v3d-open" data-model="{p}assets/models/cubesat.glb?v={ver('assets/models/cubesat.glb')}" data-module="{p}assets/js/viewer3d.js?v={ver('assets/js/viewer3d.js')}" data-labels="{html.escape(json.dumps(c['v3d'], ensure_ascii=False))}"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.5 21 7.5v9L12 21.5 3 16.5v-9z M3 7.5 12 12.5 21 7.5 M12 12.5v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span><b>{c['v3d']['open']}</b><small>{c['v3d']['open_sub']}</small></span></button>
   </figure>
+  </div>
   <div class="head"><h2 id="h-cubesat">{L(c['cs_h'], track=0.5, label=c['cs_label'])}</h2><p class="ctx">{c['cs_ctx']}</p></div>
   <p class="summary">{c['cs_sum']}</p>
   <dl class="tb" aria-label="{c['tb_label']}">{tb}</dl>
