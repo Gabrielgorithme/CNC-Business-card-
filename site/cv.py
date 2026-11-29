@@ -16,7 +16,7 @@ CV = {
     avail="Available for a permanent job (CDI) from September 2027.",
     h=("PROFILE", "EXPERIENCE", "ROCKETRY CLUB", "PERSONAL PROJECTS", "EDUCATION", "SKILLS", "LANGUAGES"),
     profile="Final-year engineering student at ESILV (major in modelling and computational mechanics), in a work-study position in industrial design at a custom lighting manufacturer. Hands-on: from the CAD model to the machined part, through CAM, tooling and manufacturing drawings. Looking for a manufacturing, industrialisation or methods engineering job from September 2027.",
-    xp=[("Industrial design engineer, work-study: Ambiance Lumière", "July 2025 to Sept. 2027",
+    xp=[("Mechanical design engineer (apprentice): Ambiance Lumière", "July 2025 to Sept. 2027",
          "Alfortville. Custom architectural lighting, from prototype to small series.",
          ["54 high-end luminaire projects, 19 of them carried alone from the client's brief to the manufacturing drawings.",
           "Design in SolidWorks and Fusion 360; drawings and manufacturing files sent to subcontractors.",
