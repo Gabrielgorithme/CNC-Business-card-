@@ -186,6 +186,14 @@ def texture_for(P, axis, image_path, force=None):
 # ------------------------------------------------------------------ GLB
 def build(obj, mtl, out, report=False):
     V, N, groups = read_obj(obj)
+    _, vid = np.unique(np.round(V * 1e4).astype(np.int64), axis=0, return_inverse=True); vid = vid.ravel()
+
+    def open_edges(gname, by_mat):
+        """Edges not shared by exactly two triangles: 0 for a closed solid."""
+        T = vid[np.concatenate([np.array(t)[:, :, 0] for t in by_mat.values()])]
+        e = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=1)
+        return int((np.unique(e, axis=0, return_counts=True)[1] != 2).sum())
+
     kd = read_mtl(mtl)
     V = V / 10.0 / 1000.0 if np.abs(V).max() > 50 else V / 100.0   # Fusion OBJ is in cm -> metres
     materials, mat_cache = [], {}
@@ -239,7 +247,10 @@ def build(obj, mtl, out, report=False):
             if report:
                 rows.append((gname, m, len(tris), pos.min(0) * 1000, pos.max(0) * 1000))
         meshes.append({"name": gname, "primitives": prims})
-        nodes.append({"name": ROLES.get(gname, gname), "mesh": len(meshes) - 1})
+        node = {"name": ROLES.get(gname, gname), "mesh": len(meshes) - 1}
+        if open_edges(gname, by_mat) > 50:
+            node["extras"] = {"cap": False}     # not a closed solid: the viewer won't fill its section
+        nodes.append(node)
 
     gltf = {"asset": {"version": "2.0", "generator": "site/cubesat3d.py"},
             "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}], "nodes": nodes, "meshes": meshes,
