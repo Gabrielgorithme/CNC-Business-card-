@@ -85,13 +85,13 @@ T = {
     cs_ctx="A 1U CubeSat experiment for Léofly, my rocketry club. 2023 to 2026.",
     cs_alt="Section render of the accelerometer: a magnet on a flat spring inside a clear oil tank, PCBs below, aluminium frame.",
     cs_call=("MAGNET", "SPRING|POM-C 0.7", "PMMA|OIL TANK"),
-    cs_sum="A magnet on a flat spring, damped in oil, read by two Hall sensors at 8 kHz. I designed the mechanics and the model that turns the two signals into an acceleration, then machined the parts.",
+    cs_sum="A magnet on a flat spring, damped in oil, read by two Hall sensors at 8 kHz. I designed the mechanics and the model that turns the two signals into an acceleration, then machined the parts. What made it a great project: again and again, we reinvented on our own things that already existed. Measuring acceleration with a spring, damping to make the deconvolution easier, and the deconvolution itself, which I came up with from our control-systems class.",
     tb=(("Format", "1U", "100 × 100 × 100 mm"), ("Range", "±17", "g; the rocket peaks at 15 g"),
         ("RMS error", "2", "%, and 5 % at worst"), ("Sampling", "8", "kHz, 2 Hall sensors")),
     tb_label="Key figures",
     spring_alt="White POM-C ortho-planar spring lying on an aluminium block that carries its test-cut outline.",
     spring_spec="Spring specification: parallelism 0.02 mm to datum A, inspected held flat (ISO 10579-NR), roughness Ra 0.8 µm.",
-    spring_cap="The POM-C spring on the block where I test-cut its outline. The 0.02 mm is a parallelism checked with the spring held flat: a 0.7 mm plastic disc warps as soon as you let go of it, so checking it free would reject good parts.",
+    spring_cap="The POM-C spring on the block where I test-cut its outline. The 0.02 mm is a parallelism checked with the spring held flat: a 0.7 mm plastic disc warps slightly once it's released after machining, because of internal stresses, even after a stress-relief heat cycle. That doesn't matter in the CubeSat, where the spring is clamped, but I had to write it into the spec for PBMC, who surfaced our stock and gave it its finish.",
     cs_body="""
 <h3>Where it started</h3>
 <p>In 2023 the club wanted to build a laser accelerometer. I read up on how they work and said it would be too complicated for us, but that we could probably make one with a magnet, a spring and a Hall sensor. I knew Hall sensors because I'd just repaired the throttle on my electric scooter.</p>
@@ -107,7 +107,7 @@ T = {
 <h3>Calibration</h3>
 <p>The coefficients I calculated from measuring the parts gave me nothing usable. So I fitted the model to real recordings instead, which worked. Shaken next to a commercial accelerometer, it now follows it within 2 % RMS, 5 % at worst, over ±17 g. The rocket peaks at about 15 g.</p>
 <h3>Decisions</h3>
-<p><b>The spring material.</b> The final spring is machined from POM-C, 0.7 mm thick, made with PBMC, one of the club's partners. POM-C creeps less under constant load, takes repeated bending better and isn't attacked by oil, while polycarbonate tends to crack under stress in contact with many oils. A machined part is also uniform; a printed one has layer lines that act like notches.</p>
+<p><b>The spring material.</b> The final spring is machined from POM-C, 0.7 mm thick, from stock surfaced by PBMC, one of the club's partners. POM-C creeps less under constant load, takes repeated bending better and isn't attacked by oil, while polycarbonate tends to crack under stress in contact with many oils. A machined part is also uniform; a printed one has layer lines that act like notches.</p>
 <p><b>Tolerances from simulation.</b> I ran a parametric Ansys study of manufacturing defects to see how far they move the spring's response, and set two specs from it: 0.02 mm parallelism between the faces, measured with the spring held flat, and Ra 0.8 µm.</p>
 <p><b>The housing.</b> Machined aluminium throughout. The oil tank is machined from PMMA so the spring stays visible, and the seals are printed in TPU 60A.</p>
 <h3>My part</h3>
@@ -231,10 +231,10 @@ T["fr"] = dict(T["en"])
 T["fr"].update(
     lang="fr", other="../", other_label="English", other_lang="en", prefix="../",
     title="Gabriel Ghanem, ingénieur mécanique : conception et usinage",
-    desc="Élève ingénieur mécanique en dernière année à l'ESILV, en alternance comme ingénieur en conception industrielle, entre conception et production : un accéléromètre pour CubeSat, le réservoir d'une expérience REXUS, une arbalète à armement inversé. Je cherche un CDI en fabrication ou en méthodes à partir de septembre 2027.",
+    desc="Élève ingénieur mécanique en dernière année à l'ESILV, en alternance ingénieur en conception industrielle, entre conception et production : un accéléromètre pour CubeSat, le réservoir d'une expérience REXUS, une arbalète à armement inversé. Je cherche un CDI en fabrication ou en méthodes à partir de septembre 2027.",
     part="Pièce GG-2027-001, révision C",
     me_alt="Gabriel sur un toit au coucher du soleil, entre deux fusées de Léofly.",
-    lead="Élève ingénieur mécanique en dernière année à l'ESILV, en alternance comme ingénieur en conception industrielle chez Ambiance Lumière. Je travaille sur des problèmes qui traversent la conception et la production, aux deux échelles : l'architecture d'ensemble d'un système, et la tolérance, l'état de surface ou le montage qui décident s'il peut être fabriqué.",
+    lead="Élève ingénieur mécanique en dernière année à l'ESILV, en alternance ingénieur en conception industrielle chez Ambiance Lumière. Je travaille sur des problèmes qui traversent la conception et la production, aux deux échelles : l'architecture d'ensemble d'un système, et la tolérance, l'état de surface ou le montage qui décident s'il peut être fabriqué.",
     avail="<strong>Je cherche un CDI à partir de septembre 2027</strong> d'ingénieur fabrication, industrialisation ou méthodes, en Île-de-France.",
     email="E-mail", cv="CV (PDF)", cvfile="assets/cv/gabriel-ghanem-cv-fr.pdf",
     jump='<a href="#card">Le programme qui a gravé votre carte</a>',
@@ -243,13 +243,13 @@ T["fr"].update(
     cs_ctx="Une expérience CubeSat 1U pour Léofly, mon association de fusées. De 2023 à 2026.",
     cs_alt="Rendu en coupe de l'accéléromètre : un aimant sur un ressort plat dans un réservoir d'huile transparent, les PCB en dessous, un châssis en aluminium.",
     cs_call=("AIMANT", "RESSORT|POM-C 0,7", "RÉSERVOIR|PMMA"),
-    cs_sum="Un aimant sur un ressort plat, amorti dans l'huile, lu par deux capteurs à effet Hall à 8 kHz. J'ai conçu la mécanique et le modèle qui transforme les deux signaux en accélération, puis j'ai usiné les pièces.",
+    cs_sum="Un aimant sur un ressort plat, amorti dans l'huile, lu par deux capteurs à effet Hall à 8 kHz. J'ai conçu la mécanique et le modèle qui transforme les deux signaux en accélération, puis j'ai usiné les pièces. C'était un beau projet : à répétition, on a réinventé de notre côté ce qui existait déjà. La mesure d'accélération par un ressort, l'amortissement pour faciliter la déconvolution, et la déconvolution elle-même, que j'ai imaginée à partir de notre cours d'asservissement.",
     tb=(("Format", "1U", "100 × 100 × 100 mm"), ("Étendue", "±17", "g ; la fusée culmine à 15 g"),
         ("Erreur RMS", "2", "%, et 5 % au pire"), ("Échantillonnage", "8", "kHz, 2 capteurs Hall")),
     tb_label="Chiffres clés",
     spring_alt="Ressort ortho-planaire blanc en POM-C posé sur un bloc d'aluminium qui porte l'essai d'usinage de son contour.",
     spring_spec="Spécification du ressort : parallélisme 0,02 mm par rapport à la référence A, contrôlé maintenu à plat (ISO 10579-NR), rugosité Ra 0,8 µm.",
-    spring_cap="Le ressort en POM-C sur le bloc où j'ai fait un essai d'usinage de son contour. Les 0,02 mm sont un parallélisme contrôlé ressort maintenu à plat : un disque plastique de 0,7 mm se voile dès qu'on le lâche, donc le contrôler libre ferait rejeter des pièces bonnes.",
+    spring_cap="Le ressort en POM-C sur le bloc où j'ai fait un essai d'usinage de son contour. Les 0,02 mm sont un parallélisme contrôlé ressort maintenu à plat : un disque plastique de 0,7 mm se voile légèrement quand on le libère après usinage, à cause des contraintes internes, même après un cycle thermique de détensionnement. Ce n'est pas un problème dans le CubeSat, où le ressort est bridé, mais j'ai dû le préciser dans la spécification pour PBMC, qui a surfacé notre brut et lui a donné son état de surface.",
     cs_body="""
 <h3>Le point de départ</h3>
 <p>En 2023, l'association voulait faire un accéléromètre laser. Je me suis renseigné sur leur fonctionnement et j'ai dit que ce serait beaucoup trop compliqué pour nous, mais qu'on pouvait sûrement en faire un avec un aimant, un ressort et un capteur à effet Hall. Je connaissais ces capteurs parce que je venais de réparer l'accélérateur de ma trottinette électrique.</p>
@@ -265,7 +265,7 @@ T["fr"].update(
 <h3>L'étalonnage</h3>
 <p>Les coefficients que j'avais calculés à partir des mesures des pièces ne donnaient rien d'exploitable. J'ai donc calé le modèle directement sur des enregistrements réels, et ça a fonctionné. Secoué à côté d'un accéléromètre du commerce, il le suit à 2 % RMS près, 5 % au pire, sur ±17 g. La fusée monte à environ 15 g.</p>
 <h3>Les choix</h3>
-<p><b>Le matériau du ressort.</b> Le ressort final est usiné en POM-C, épaisseur 0,7 mm, réalisé avec PBMC, l'un des partenaires de l'association. Le POM-C flue moins sous charge constante, résiste mieux aux flexions répétées et ne craint pas l'huile, alors que le polycarbonate a tendance à fissurer sous contrainte au contact de nombreuses huiles. Une pièce usinée est aussi homogène, alors qu'une pièce imprimée a des couches qui jouent le rôle d'entailles.</p>
+<p><b>Le matériau du ressort.</b> Le ressort final est usiné en POM-C, épaisseur 0,7 mm, dans un brut surfacé par PBMC, l'un des partenaires de l'association. Le POM-C flue moins sous charge constante, résiste mieux aux flexions répétées et ne craint pas l'huile, alors que le polycarbonate a tendance à fissurer sous contrainte au contact de nombreuses huiles. Une pièce usinée est aussi homogène, alors qu'une pièce imprimée a des couches qui jouent le rôle d'entailles.</p>
 <p><b>Des tolérances issues de la simulation.</b> J'ai mené une étude Ansys paramétrique des défauts de fabrication pour voir de combien ils décalent la réponse du ressort, et j'en ai tiré deux spécifications : un parallélisme de 0,02 mm entre les faces, mesuré ressort maintenu à plat, et un Ra de 0,8 µm.</p>
 <p><b>Le boîtier.</b> Entièrement en aluminium usiné. Le réservoir d'huile est usiné dans du PMMA pour garder le ressort visible, et les joints sont imprimés en TPU 60A.</p>
 <h3>Mon rôle</h3>
