@@ -29,10 +29,10 @@ def L(text, weight=None, track=0.0, cls="", label=None, lead=1.5):
 
 def img(name, alt, sizes="100vw", cls="", eager=False, prefix=""):
     m = SIZES[name]; ws = m["widths"]
-    srcset = ", ".join(f"{prefix}assets/img/{name}-{w}.webp {w}w" for w in ws)
+    srcset = ", ".join(f"{prefix}assets/img/{name}-{w}.webp?v={ver(f'assets/img/{name}-{w}.webp')} {w}w" for w in ws)
     load = 'fetchpriority="high"' if eager else 'loading="lazy" decoding="async"'
     c = f' class="{cls}"' if cls else ""
-    return (f'<img{c} src="{prefix}assets/img/{name}-{ws[-1]}.webp" srcset="{srcset}" sizes="{sizes}" '
+    return (f'<img{c} src="{prefix}assets/img/{name}-{ws[-1]}.webp?v={ver(f"assets/img/{name}-{ws[-1]}.webp")}" srcset="{srcset}" sizes="{sizes}" '
             f'width="{m["w"]}" height="{m["h"]}" alt="{html.escape(alt)}" {load}>')
 
 
@@ -479,8 +479,8 @@ def page(c):
 <section class="wrap project split" id="crossbow" aria-labelledby="h-crossbow">
   <div class="head"><h2 id="h-crossbow">{L(c['xb_h'], track=0.5, label=c['xb_label'])}</h2><p class="ctx">{c['xb_ctx']}</p></div>
   <div class="compare" style="--pos:50%">
-    <img src="{p}assets/img/crossbow-proto-490.webp" width="490" height="841" alt="{html.escape(c['xb_alt_proto'])}" loading="lazy">
-    <img class="top" src="{p}assets/img/crossbow-cad-490.webp" width="490" height="841" alt="{html.escape(c['xb_alt_cad'])}" loading="lazy">
+    <img src="{p}assets/img/crossbow-proto-490.webp?v={ver("assets/img/crossbow-proto-490.webp")}" width="490" height="841" alt="{html.escape(c['xb_alt_proto'])}" loading="lazy">
+    <img class="top" src="{p}assets/img/crossbow-cad-490.webp?v={ver("assets/img/crossbow-cad-490.webp")}" width="490" height="841" alt="{html.escape(c['xb_alt_cad'])}" loading="lazy">
     <span class="tag" style="left:10px">{L(c['xb_cad'], weight=1/10, label="")}</span><span class="tag" style="right:10px">{L(c['xb_proto'], weight=1/10, label="")}</span>
     <input type="range" min="0" max="100" value="50" aria-label="{html.escape(c['xb_range'])}">
     <span class="line" aria-hidden="true"></span>
