@@ -56,11 +56,35 @@ export function open(host, modelUrl, t) {
   }, (e) => { if (e.total) status.textContent = t.loading + " " + Math.round(100 * e.loaded / e.total) + " %"; },
   () => { status.textContent = t.error; });
 
+  // Section fill: a cut part shows the inside of its back walls; drawing those flat and unlit, in a darker
+  // shade of the part's colour, makes each cut solid read as filled, like a section view on a drawing.
+  // Built once, on the first cut; clear parts (tank, oil) stay open.
+  let caps = null;
+  function makeCaps() {
+    caps = [];
+    root.updateMatrixWorld(true);
+    const meshes = []; root.traverse((o) => { if (o.isMesh && !o.material.transparent) meshes.push(o); });
+    meshes.forEach((o) => {
+      const base = o.material.map ? new THREE.Color(0x1f3f9e) : o.material.color.clone();
+      const mat = new THREE.MeshBasicMaterial({ color: base.multiplyScalar(0.72), side: THREE.BackSide, clippingPlanes: [cut] });
+      const cap = new THREE.Mesh(o.geometry, mat); cap.visible = false; cap.renderOrder = o.renderOrder;
+      o.add(cap); caps.push(cap);
+    });
+  }
+
   cutBtn.addEventListener("click", () => {
     if (!root) return;
     const on = cutBtn.getAttribute("aria-pressed") !== "true";
     cutBtn.setAttribute("aria-pressed", String(on));
-    root.traverse((o) => { if (o.material) { o.material.clippingPlanes = on ? [cut] : []; o.material.side = on ? THREE.DoubleSide : o.material.side; o.material.needsUpdate = true; } });
+    if (on && !caps) makeCaps();
+    root.traverse((o) => {
+      if (!o.material || o.material.isMeshBasicMaterial) return;
+      o.material.clippingPlanes = on ? [cut] : [];
+      // opaque parts show only their outside; the cap draws the inside. Clear parts keep both sides.
+      o.material.side = on && !o.material.transparent ? THREE.FrontSide : THREE.DoubleSide;
+      o.material.needsUpdate = true;
+    });
+    caps.forEach((c) => { c.visible = on; });
   });
 
   let visible = true;
