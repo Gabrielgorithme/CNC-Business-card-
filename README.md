@@ -154,6 +154,6 @@ Plain static HTML, CSS and a little JavaScript, no framework. English at the roo
 `docs/assets/models/cubesat.glb` comes from the Fusion OBJ export (not committed, 45 MB):
 
     python3 site/cubesat3d.py Cubesat.obj site/cubesat3d/Cubesat.mtl cubesat-tex.glb --textures=site/cubesat3d/pcb
-    gltfpack -i cubesat-tex.glb -o docs/assets/models/cubesat.glb -cc -kn -km
+    gltfpack -i cubesat-tex.glb -o docs/assets/models/cubesat.glb -cc -kn -km -ke
 
 The KiCad renders in `site/cubesat3d/pcb/` are wrapped onto the PCB faces; each one's orientation is found by matching the board outline (the side board's is fixed by hand). three.js is self-hosted in `docs/assets/vendor/three` and only loads when someone presses "View in 3D".
