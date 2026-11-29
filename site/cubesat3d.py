@@ -24,7 +24,7 @@ PRESETS = {     # appearance family -> material
     "nickel": {"color": lin([0.85, 0.83, 0.78]), "metal": 1.0, "rough": 0.2},
     "nylon": {"color": lin([0.22, 0.22, 0.23]), "metal": 0.0, "rough": 0.85},        # MJF nylon, dark grey
     "rubber": {"color": lin([0.12, 0.12, 0.13]), "metal": 0.0, "rough": 0.8},
-    "kapton": {"color": lin([0.82, 0.48, 0.12]), "metal": 0.0, "rough": 0.35, "alpha": 0.92},
+    "kapton": {"color": lin([0.82, 0.48, 0.12]), "metal": 0.0, "rough": 0.35},     # opaque: only the oil and tank are see-through
     "fr4": {"color": lin([0.12, 0.25, 0.75]), "metal": 0.0, "rough": 0.45},
     "led": {"color": lin([0.92, 0.92, 0.95]), "metal": 0.0, "rough": 0.3},
     "green": {"color": lin([0.55, 0.78, 0.5]), "metal": 0.0, "rough": 0.6},            # battery wrap
