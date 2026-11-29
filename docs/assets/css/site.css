@@ -89,8 +89,11 @@ figcaption { font-size: .9rem; color: var(--eng); margin-top: 7px; max-width: 52
 .callout { --cap: 8.5px; position: absolute; color: var(--cut); background: rgb(230 232 235 / .88); border: 1px solid var(--eng); padding: 3px 5px 4px; }
 
 /* 3D viewer */
-.v3d-open { position: absolute; left: max(12px, var(--gut)); bottom: 12px; font: 700 .95rem var(--text); color: var(--cut); background: var(--alu-hi); border: 1.5px solid var(--cut); padding: 9px 14px; min-height: 44px; cursor: pointer; }
-.v3d-open:hover { background: #fff; }
+.v3d-open { position: absolute; left: max(12px, var(--gut)); bottom: 14px; display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; color: var(--alu-hi); background: var(--cut); border: 0; padding: 10px 16px 10px 12px; min-height: 52px; cursor: pointer; box-shadow: 0 4px 14px rgb(15 17 19 / .35); }
+.v3d-open b { display: block; font-size: 1.02rem; line-height: 1.2; }
+.v3d-open small { display: block; font-size: .8rem; color: #c9ced3; line-height: 1.25; }
+.v3d-open:hover { background: #2b3035; }
+.v3d-open:focus-visible { outline: 2px solid var(--cut); outline-offset: 3px; }
 .callouts.is-3d > img, .callouts.is-3d > svg.leaders, .callouts.is-3d > .callout { display: none; }
 .v3d-stage { aspect-ratio: 976 / 945; width: 100%; max-width: 100%; background: var(--alu); }
 .v3d-stage canvas { display: block; width: 100%; height: 100%; }

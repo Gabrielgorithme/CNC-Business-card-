@@ -3,28 +3,63 @@
     python3 site/cubesat3d.py <Cubesat.obj> <Cubesat.mtl> <out.glb> [--textures=<folder of KiCad renders>] [--report]
 
 One glTF node per OBJ group (Fusion body), one primitive per material used in it.
-Materials get PBR values chosen from Fusion's appearance names (metal, clear plastic, FR4...),
-because the MTL only carries a diffuse colour. PCB textures are applied in a second step."""
+Materials are chosen per part (see BODIES and PRESETS): the export keeps Fusion's appearance names but not
+the appearances. PCB faces get the KiCad renders as textures."""
 import json, re, struct, sys
 import numpy as np
 
 # ------------------------------------------------------------------ materials
-def pbr(name, kd):
-    """Fusion appearance name + MTL diffuse -> glTF PBR parameters."""
+# Fusion's appearances don't survive the export: the MTL only carries a diffuse colour, sometimes not even the one in
+# the appearance name. So every part gets a material chosen for what it really is, in linear colour (glTF) from sRGB.
+def lin(c):
+    c = np.asarray(c, float)
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4).round(4).tolist()
+
+
+ALU = {"color": lin([0.9, 0.91, 0.92]), "metal": 0.8, "rough": 0.38}     # raw machined 6061, silver from every angle
+PRESETS = {     # appearance family -> material
+    "aluminum": ALU,
+    "steel": {"color": lin([0.75, 0.75, 0.76]), "metal": 1.0, "rough": 0.3},
+    "chrome": {"color": lin([0.9, 0.9, 0.9]), "metal": 1.0, "rough": 0.12},
+    "nickel": {"color": lin([0.85, 0.83, 0.78]), "metal": 1.0, "rough": 0.2},
+    "nylon": {"color": lin([0.22, 0.22, 0.23]), "metal": 0.0, "rough": 0.85},        # MJF nylon, dark grey
+    "rubber": {"color": lin([0.12, 0.12, 0.13]), "metal": 0.0, "rough": 0.8},
+    "kapton": {"color": lin([0.82, 0.48, 0.12]), "metal": 0.0, "rough": 0.35, "alpha": 0.92},
+    "fr4": {"color": lin([0.12, 0.25, 0.75]), "metal": 0.0, "rough": 0.45},
+    "led": {"color": lin([0.92, 0.92, 0.95]), "metal": 0.0, "rough": 0.3},
+    "green": {"color": lin([0.55, 0.78, 0.5]), "metal": 0.0, "rough": 0.6},            # battery wrap
+    "white": {"color": lin([0.92, 0.92, 0.9]), "metal": 0.0, "rough": 0.5},
+    "flake": {"color": lin([0.12, 0.25, 0.75]), "metal": 0.0, "rough": 0.45},
+    "clear": {"color": lin([0.92, 0.95, 1.0]), "metal": 0.0, "rough": 0.05, "alpha": 0.16},
+}
+BODIES = {      # specific parts, by Fusion body
+    "Body1:5": {"color": lin([0.94, 0.94, 0.91]), "metal": 0.0, "rough": 0.4},           # the spring, white POM-C
+    "Body1:3": {"color": lin([0.88, 0.87, 0.83]), "metal": 0.55, "rough": 0.3},          # the magnet, nickel-plated NdFeB (less mirror, so it reads inside the tank)
+    "Body1:4": {"color": lin([1.0, 0.8, 0.22]), "metal": 0.0, "rough": 0.05, "alpha": 0.24},   # the oil, golden as in the photo
+    "Body1:1": PRESETS["clear"], "Body1:2": PRESETS["clear"],                             # PMMA tank halves
+    "Reeljoint": {"color": lin([0.16, 0.16, 0.17]), "metal": 0.0, "rough": 0.75},        # TPU 60A seal
+    "Body1:34": PRESETS["fr4"],                                                          # side board body
+    "Body1:158": PRESETS["fr4"],                                                         # main board body
+}
+
+
+def material_for(body, name):
+    if body in BODIES: return BODIES[body]
     n = name.lower()
-    m = {"baseColorFactor": [*kd, 1.0], "metallicFactor": 0.0, "roughnessFactor": 0.6}
-    if any(k in n for k in ("steel", "chrome", "nickel", "aluminum", "aluminium")):
-        m.update(metallicFactor=1.0, roughnessFactor=0.18 if ("chrome" in n or "polished" in n) else 0.38)
-        if "brushed" in n: m["roughnessFactor"] = 0.3
-    if any(k in n for k in ("acrylic", "polycarbonate", "glass")):
-        m.update(baseColorFactor=[*kd, 0.28], roughnessFactor=0.05, transparent=True)
-    if "glass" in n:  # the oil: Fusion's "light blue glass" carries a yellow diffuse, which is the oil colour
-        m.update(baseColorFactor=[0.95, 0.78, 0.25, 0.45])
-    if "rubber" in n or "nylon" in n: m["roughnessFactor"] = 0.85
-    if "kapton" in n or "polymide" in n: m.update(baseColorFactor=[0.85, 0.45, 0.1, 1.0], roughnessFactor=0.35)
-    if "fr4" in n: m.update(baseColorFactor=[0.16, 0.30, 0.85, 1.0], roughnessFactor=0.45)
-    if "led" in n: m.update(emissive=[0.1, 0.15, 0.6])
-    if "flake" in n: m.update(baseColorFactor=[0.08, 0.18, 0.6, 1.0], metallicFactor=0.6, roughnessFactor=0.35)
+    m = re.match(r"opaque\((\d+),(\d+),(\d+)\)", n)
+    if m: return {"color": lin([int(x) / 255 for x in m.groups()]), "metal": 0.0, "rough": 0.55}
+    for key, words in (("aluminum", ("aluminum", "aluminium")), ("chrome", ("chrome",)), ("nickel", ("nickel",)),
+                       ("steel", ("steel",)), ("nylon", ("nylon",)), ("rubber", ("rubber",)), ("kapton", ("kapton", "polymide")),
+                       ("fr4", ("fr4",)), ("led", ("led",)), ("green", ("green",)), ("white", ("white",)), ("flake", ("flake",)),
+                       ("clear", ("acrylic", "polycarbonate", "glass"))):
+        if any(w in n for w in words): return PRESETS[key]
+    return {"color": lin([0.6, 0.6, 0.6]), "metal": 0.0, "rough": 0.6}
+
+
+def gltf_material(name, spec):
+    m = {"name": name, "pbrMetallicRoughness": {"baseColorFactor": [*spec["color"], spec.get("alpha", 1.0)],
+         "metallicFactor": spec["metal"], "roughnessFactor": spec["rough"]}, "doubleSided": True}
+    if spec.get("alpha", 1.0) < 1: m["alphaMode"] = "BLEND"
     return m
 
 
@@ -72,13 +107,41 @@ TEX_DIR = None          # set from the command line: folder holding the renders
 TEX_MAX = 2048
 
 
+def label(mask):
+    """Connected components (8-neighbour) of a boolean image, on a 2x downsample, without scipy."""
+    small = mask[::2, ::2]
+    h, w = small.shape
+    parent = np.arange(h * w)
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]; i = parent[i]
+        return i
+    idx = np.arange(h * w).reshape(h, w)
+    for dy, dx in ((0, 1), (1, 0), (1, 1), (1, -1)):
+        a = small[: h - dy, max(0, -dx): w - max(0, dx)] & small[dy:, max(0, dx): w - max(0, -dx) if dx < 0 else w][:, : w - abs(dx)]
+        ia = idx[: h - dy, max(0, -dx): w - max(0, dx)][a]; ib = idx[dy:, max(0, dx):][:, : w - abs(dx)][a] if dx >= 0 else idx[dy:, : w + dx][a]
+        for i, j in zip(ia.tolist(), ib.tolist()):
+            ri, rj = find(i), find(j)
+            if ri != rj: parent[ri] = rj
+    roots = np.array([find(i) for i in range(h * w)]).reshape(h, w)
+    roots[~small] = -1
+    _, lab = np.unique(roots, return_inverse=True); lab = lab.reshape(h, w)
+    lab = lab - lab[~small].min() if (~small).any() else lab + 1    # background -> 0
+    lab[~small] = 0
+    return np.kron(lab, np.ones((2, 2), int))[: mask.shape[0], : mask.shape[1]]
+
+
 def board_mask(rgb):
     r, g, b = (rgb[..., i].astype(int) for i in range(3))
     blue = (b - r) > 60
     white = (r > 225) & (g > 225) & (b > 225)
     yellow = (r > 190) & (g > 190) & (b < 140)
-    ys, xs = np.nonzero(blue)
-    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1      # the board edge is solder-mask blue
+    # bounds of the board = the largest connected area of solder-mask blue; small blue bits outside the board
+    # (the axis gizmo in a KiCad screenshot) are ignored
+    lab = label(blue)
+    big = np.argmax(np.bincount(lab.ravel())[1:]) + 1
+    ys, xs = np.nonzero(lab == big)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
     return (blue | white | yellow)[y0:y1, x0:x1], (x0, y0, x1, y1)
 
 
@@ -121,16 +184,13 @@ def build(obj, mtl, out, report=False):
     V, N, groups = read_obj(obj)
     kd = read_mtl(mtl)
     V = V / 10.0 / 1000.0 if np.abs(V).max() > 50 else V / 100.0   # Fusion OBJ is in cm -> metres
-    names = sorted({m for _, d in groups for m in d})
-    mat_index = {m: i for i, m in enumerate(names)}
-    materials = []
-    for m in names:
-        p = pbr(m, kd.get(m, [0.7, 0.7, 0.7]))
-        mat = {"name": m, "pbrMetallicRoughness": {k: p[k] for k in ("baseColorFactor", "metallicFactor", "roughnessFactor")}, "doubleSided": True}
-        if p.get("transparent") or p["baseColorFactor"][3] < 1: mat["alphaMode"] = "BLEND"
-        if "emissive" in p: mat["emissiveFactor"] = p["emissive"]
-        materials.append(mat)
-
+    materials, mat_cache = [], {}
+    def mat_index(body, name):
+        spec = material_for(body, name)
+        key = json.dumps(spec, sort_keys=True)
+        if key not in mat_cache:
+            mat_cache[key] = len(materials); materials.append(gltf_material(name if body not in BODIES else body, spec))
+        return mat_cache[key]
     blob, views, accessors, meshes, nodes = bytearray(), [], [], [], []
     images, textures = [], []
     def add(arr, target, comp, typ, minmax=False):
@@ -155,7 +215,7 @@ def build(obj, mtl, out, report=False):
             if nor is not None:
                 nor = nor / np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-9)
                 attrs["NORMAL"] = add(nor.astype(np.float32), 34962, 5126, "VEC3")
-            material = mat_index[m]
+            material = mat_index(gname, m)
             if TEX_DIR and (gname, m) in TEXTURES:
                 import io
                 fname, axis, *force = TEXTURES[(gname, m)]
@@ -167,7 +227,6 @@ def build(obj, mtl, out, report=False):
                 views.append({"buffer": 0, "byteOffset": off, "byteLength": len(buf.getvalue())})
                 images.append({"bufferView": len(views) - 1, "mimeType": "image/jpeg", "name": fname})
                 textures.append({"source": len(images) - 1, "sampler": 0})
-                base = materials[mat_index[m]]
                 materials.append({"name": f"{m} ({fname})", "pbrMetallicRoughness": {"baseColorTexture": {"index": len(textures) - 1},
                                   "metallicFactor": 0.0, "roughnessFactor": 0.5}, "doubleSided": False})
                 material = len(materials) - 1
@@ -193,7 +252,7 @@ def build(obj, mtl, out, report=False):
     if report:
         for g, m, n, lo, hi in sorted(rows, key=lambda r: -r[2]):
             print(f"{g:14s} {m:42s} {n:7d} tris  size mm {np.round(hi - lo, 1).tolist()}  min {np.round(lo, 1).tolist()}")
-    print("wrote", out, len(groups), "bodies", len(names), "materials")
+    print("wrote", out, len(groups), "bodies", len(materials), "materials")
 
 
 if __name__ == "__main__":
