@@ -51,6 +51,22 @@
   window.addEventListener("hashchange", function () { openTarget(location.hash.slice(1)); });
   if (location.hash) openTarget(location.hash.slice(1));
 
+  /* 3D viewer: loaded only on demand */
+  var b3 = document.querySelector(".v3d-open");
+  if (b3) b3.addEventListener("click", function () {
+    var fig = b3.closest("figure"), t = JSON.parse(b3.getAttribute("data-labels"));
+    var host = document.createElement("div"); host.className = "v3d";
+    var stage = document.createElement("div"); stage.className = "v3d-stage";
+    var bar = document.createElement("div"); bar.className = "v3d-bar";
+    var st = document.createElement("span"); st.className = "v3d-status"; st.setAttribute("role", "status");
+    var cutB = document.createElement("button"); cutB.type = "button"; cutB.className = "v3d-cut"; cutB.setAttribute("aria-pressed", "false"); cutB.disabled = true; cutB.textContent = t.cut;
+    bar.appendChild(st); bar.appendChild(cutB); host.appendChild(stage); host.appendChild(bar);
+    fig.classList.add("is-3d"); fig.appendChild(host); b3.remove(); st.textContent = t.loading;
+    import(new URL(b3.getAttribute("data-module"), document.baseURI).href)
+      .then(function (m) { m.open(host, new URL(b3.getAttribute("data-model"), document.baseURI).href, t); })
+      .catch(function () { st.textContent = t.error; });
+  });
+
   /* 3. slider */
   Array.prototype.forEach.call(document.querySelectorAll(".compare input"), function (r) {
     var set = function () { r.parentNode.style.setProperty("--pos", r.value + "%"); };

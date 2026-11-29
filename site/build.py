@@ -94,6 +94,8 @@ T = {
     tb=(("Format", "1U", "100 × 100 × 100 mm"), ("Range", "±17", "g; peak on the rocket about 15 g"),
         ("RMS error", "2", "% against a reference accelerometer, 5 % max"), ("Sampling", "8", "kHz, 2 Hall sensors")),
     tb_label="Key figures",
+    v3d=dict(open="View in 3D", loading="Loading the 3D model (2.4 MB)…", hint="Drag to turn it, pinch or scroll to zoom.", cut="Cut open",
+             error="The 3D model couldn't load.", nogl="3D isn't available in this browser.", canvas="3D model of the accelerometer"),
     spring_alt="White POM-C ortho-planar spring lying on an aluminium block that carries its test-cut outline.",
     spring_spec="Spring specification: parallelism 0.02 mm to datum A, inspected held flat (ISO 10579-NR), roughness Ra 0.8 µm.",
     spring_cap="The POM-C spring on the block where I test-cut its outline. The 0.02 mm figure is the parallelism tolerance, measured with the spring held flat: a 0.7 mm plastic disc warps slightly once it's released after machining, because of internal stresses, even after a stress-relief heat cycle. That doesn't matter in the CubeSat, where the spring is clamped, but I had to write it into the spec for PBMC, who surfaced our stock and gave it its finish.",
@@ -115,6 +117,7 @@ T = {
 <p><b>The spring material.</b> The final spring is machined from POM-C, 0.7 mm thick, from stock surfaced by PBMC, one of the club's partners. POM-C creeps less under constant load, takes repeated bending better and isn't attacked by oil, while polycarbonate tends to crack under stress in contact with many oils. A machined part is also uniform; a printed one has layer lines that act like notches.</p>
 <p><b>Tolerances from simulation.</b> I ran a parametric Ansys study of manufacturing defects to see how far they move the spring's response, and set two specs from it: 0.02 mm parallelism between the faces, measured with the spring held flat, and Ra 0.8 µm.</p>
 <p><b>The housing.</b> Machined aluminium throughout. The oil tank is machined from PMMA so the spring stays visible, and the seals are printed in TPU 60A.</p>
+<p><b>The wiring.</b> The three boards are linked by Kapton flex cables I had made to size on Alibaba, instead of loose wires.</p>
 <h3>My part</h3>
 <p>I designed the mechanics and the mathematical model, laid out one of the three PCBs in KiCad, wrote the signal processing, ran the FEA and machined the parts. Julien Finkler designed the other two PCBs.</p>""",
     cs_proto=("cubesat-proto", "First prototype: Arduino, 3D-printed chassis and a glued acrylic tank on a red table.", "Prototype 1: Arduino, printed chassis, glued tank."),
@@ -258,6 +261,8 @@ T["fr"].update(
     tb=(("Format", "1U", "100 × 100 × 100 mm"), ("Étendue", "±17", "g ; pic d'environ 15 g sur la fusée"),
         ("Erreur RMS", "2", "% par rapport à un accéléromètre de référence, 5 % max"), ("Échantillonnage", "8", "kHz, 2 capteurs Hall")),
     tb_label="Chiffres clés",
+    v3d=dict(open="Voir en 3D", loading="Chargement du modèle 3D (2,4 Mo)…", hint="Faites glisser pour le tourner, pincez ou faites défiler pour zoomer.", cut="Couper",
+             error="Le modèle 3D n'a pas pu se charger.", nogl="La 3D n'est pas disponible dans ce navigateur.", canvas="Modèle 3D de l'accéléromètre"),
     spring_alt="Ressort ortho-planaire blanc en POM-C posé sur un bloc d'aluminium qui porte l'essai d'usinage de son contour.",
     spring_spec="Spécification du ressort : parallélisme 0,02 mm par rapport à la référence A, contrôlé maintenu à plat (ISO 10579-NR), rugosité Ra 0,8 µm.",
     spring_cap="Le ressort en POM-C sur le bloc où j'ai fait un essai d'usinage de son contour. Les 0,02 mm sont une tolérance de parallélisme, mesurée ressort maintenu à plat : un disque plastique de 0,7 mm se voile légèrement quand on le libère après usinage, à cause des contraintes internes, même après un cycle thermique de détensionnement. Ce n'est pas un problème dans le CubeSat, où le ressort est bridé, mais j'ai dû le préciser dans la spécification pour PBMC, qui a surfacé notre brut et lui a donné son état de surface.",
@@ -279,6 +284,7 @@ T["fr"].update(
 <p><b>Le matériau du ressort.</b> Le ressort final est usiné en POM-C, épaisseur 0,7 mm, dans un brut surfacé par PBMC, l'un des partenaires de l'association. Le POM-C flue moins sous charge constante, résiste mieux aux flexions répétées et ne craint pas l'huile, alors que le polycarbonate a tendance à fissurer sous contrainte au contact de nombreuses huiles. Une pièce usinée est aussi homogène, alors qu'une pièce imprimée a des couches qui jouent le rôle d'entailles.</p>
 <p><b>Des tolérances issues de la simulation.</b> J'ai mené une étude Ansys paramétrique des défauts de fabrication pour voir de combien ils décalent la réponse du ressort, et j'en ai tiré deux spécifications : un parallélisme de 0,02 mm entre les faces, mesuré ressort maintenu à plat, et un Ra de 0,8 µm.</p>
 <p><b>Le boîtier.</b> Entièrement en aluminium usiné. Le réservoir d'huile est usiné dans du PMMA pour garder le ressort visible, et les joints sont imprimés en TPU 60A.</p>
+<p><b>Le câblage.</b> Les trois cartes sont reliées par des nappes flexibles en Kapton que j'ai fait fabriquer sur mesure sur Alibaba, plutôt que des fils volants.</p>
 <h3>Mon rôle</h3>
 <p>J'ai conçu la mécanique et le modèle mathématique, routé l'un des trois PCB sous KiCad, écrit le traitement du signal, fait les calculs par éléments finis et usiné les pièces. Julien Finkler a conçu les deux autres PCB.</p>""",
     cs_proto=("cubesat-proto", "Premier prototype : Arduino, châssis imprimé en 3D et réservoir acrylique collé, sur une table rouge.", "Prototype 1 : Arduino, châssis imprimé, réservoir collé."),
@@ -423,6 +429,7 @@ def head(c, canonical, robots=""):
 <link rel="icon" href="{p}favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{p}assets/apple-touch-icon.png">
 <link rel="preload" href="{p}assets/fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<script type="importmap">{{"imports":{{"three":"{p or './'}assets/vendor/three/build/three.module.min.js","three/addons/":"{p or './'}assets/vendor/three/examples/jsm/"}}}}</script>
 <link rel="stylesheet" href="{p}assets/css/site.css?v={ver("assets/css/site.css")}">
 </head>"""
 
@@ -459,6 +466,7 @@ def page(c):
     <span class="callout" style="left:75%;top:31%">{L(call[0], weight=1/9)}</span>
     <span class="callout" style="left:78%;top:56.5%">{L(call[1], weight=1/9)}</span>
     <span class="callout" style="left:3%;top:56.5%">{L(call[2], weight=1/9)}</span>
+    <button type="button" class="v3d-open" data-model="{p}assets/models/cubesat.glb?v={ver('assets/models/cubesat.glb')}" data-module="{p}assets/js/viewer3d.js?v={ver('assets/js/viewer3d.js')}" data-labels="{html.escape(json.dumps(c['v3d'], ensure_ascii=False))}">{c['v3d']['open']}</button>
   </figure>
   <div class="head"><h2 id="h-cubesat">{L(c['cs_h'], track=0.5, label=c['cs_label'])}</h2><p class="ctx">{c['cs_ctx']}</p></div>
   <p class="summary">{c['cs_sum']}</p>
