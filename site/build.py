@@ -89,6 +89,8 @@ T = {
     cs_h="MAGNETIC|ACCELEROMETER", cs_label="Magnetic accelerometer",
     cs_ctx="An experiment built into a 1U CubeSat for Léofly, my rocketry club. 2023 to 2026.",
     cs_alt="Section render of the accelerometer: a magnet on a flat spring inside a clear oil tank, PCBs below, aluminium frame.",
+    cs_photo_alt="The finished accelerometer: machined aluminium frame, PMMA tank full of golden oil, the blue side board.",
+    cs_photo_tag="BUILT", cs_range="Compare the section render with a photo of the finished accelerometer",
     cs_call=("MAGNET", "SPRING|POM-C 0.7", "PMMA|OIL TANK"),
     cs_sum="A magnet on a flat spring, damped in oil, read by two Hall sensors at 8 kHz. I designed the mechanics and the model that turns the two signals into an acceleration, then machined the parts. What made it a great project: again and again, we reinvented on our own things that already existed. Measuring acceleration with a spring, damping to make the deconvolution easier, and the deconvolution itself, which I came up with from our control-systems class.",
     tb=(("Format", "1U", "100 × 100 × 100 mm"), ("Range", "±17", "g; peak on the rocket about 15 g"),
@@ -256,6 +258,8 @@ T["fr"].update(
     cs_h="ACCÉLÉROMÈTRE|MAGNÉTIQUE", cs_label="Accéléromètre magnétique",
     cs_ctx="Une expérience embarquée dans un CubeSat 1U pour Léofly, mon association de fusées. De 2023 à 2026.",
     cs_alt="Rendu en coupe de l'accéléromètre : un aimant sur un ressort plat dans un réservoir d'huile transparent, les PCB en dessous, un châssis en aluminium.",
+    cs_photo_alt="L'accéléromètre terminé : châssis en aluminium usiné, réservoir en PMMA rempli d'huile dorée, la carte latérale bleue.",
+    cs_photo_tag="RÉALISÉ", cs_range="Comparer le rendu en coupe et une photo de l'accéléromètre terminé",
     cs_call=("AIMANT", "RESSORT|POM-C 0,7", "RÉSERVOIR|PMMA"),
     cs_sum="Un aimant sur un ressort plat, amorti dans l'huile, lu par deux capteurs à effet Hall à 8 kHz. J'ai conçu la mécanique et le modèle qui transforme les deux signaux en accélération, puis j'ai usiné les pièces. C'était un beau projet : à répétition, on a réinventé de notre côté ce qui existait déjà. La mesure d'accélération par un ressort, l'amortissement pour faciliter la déconvolution, et la déconvolution elle-même, que j'ai imaginée à partir de notre cours d'asservissement.",
     tb=(("Format", "1U", "100 × 100 × 100 mm"), ("Étendue", "±17", "g ; pic d'environ 15 g sur la fusée"),
@@ -458,8 +462,12 @@ def page(c):
 <main>
 <section class="wrap project feature" id="cubesat" aria-labelledby="h-cubesat">
   <div class="visual">
-  <figure class="callouts bleed">
-    {img("cubesat-section", c['cs_alt'], "(min-width: 1000px) 55vw, 100vw", prefix=p)}
+  <figure class="callouts cmp bleed" style="--pos:50%">
+    {img("cubesat-photo-aligned", c['cs_photo_alt'], "(min-width: 1000px) 55vw, 100vw", prefix=p)}
+    <div class="top">{img("cubesat-section", c['cs_alt'], "(min-width: 1000px) 55vw, 100vw", prefix=p)}</div>
+    <span class="tag" style="left:12px">{L(c['xb_cad'], weight=1/10, label="")}</span><span class="tag" style="right:12px">{L(c['cs_photo_tag'], weight=1/10, label="")}</span>
+    <input type="range" min="0" max="100" value="50" aria-label="{html.escape(c['cs_range'])}">
+    <span class="line" aria-hidden="true"></span>
     <svg class="leaders" viewBox="0 0 976 945" preserveAspectRatio="none" aria-hidden="true">
       <g stroke="#0f1113" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"><path vector-effect="non-scaling-stroke" d="M497,418 L700,330 L770,330"/><path vector-effect="non-scaling-stroke" d="M600,478 L720,560 L800,560"/><path vector-effect="non-scaling-stroke" d="M180,470 L120,560 L40,560"/></g>
       <g fill="#0f1113"><circle cx="497" cy="418" r="7"/><circle cx="600" cy="478" r="7"/><circle cx="180" cy="470" r="7"/></g>

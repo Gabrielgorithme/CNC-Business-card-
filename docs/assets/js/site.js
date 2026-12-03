@@ -69,7 +69,7 @@
   });
 
   /* 3. slider */
-  Array.prototype.forEach.call(document.querySelectorAll(".compare input"), function (r) {
+  Array.prototype.forEach.call(document.querySelectorAll(".compare input, .cmp input"), function (r) {
     var set = function () { r.parentNode.style.setProperty("--pos", r.value + "%"); };
     r.addEventListener("input", set); set();
   });

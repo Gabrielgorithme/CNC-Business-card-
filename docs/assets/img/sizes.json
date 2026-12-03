@@ -31,6 +31,14 @@
    709
   ]
  },
+ "cubesat-photo-aligned": {
+  "w": 976,
+  "h": 945,
+  "widths": [
+   640,
+   976
+  ]
+ },
  "cubesat-proto": {
   "w": 926,
   "h": 945,
