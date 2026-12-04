@@ -47,7 +47,14 @@ BODIES = {      # specific parts, by Fusion body
 ROLES = {"Body1:5": "spring", "Body1:3": "magnet", "Body1:4": "oil", "Body1:1": "tank-lower", "Body1:2": "tank-upper"}
 
 
+# the seven LED light pipes on the side board, top to bottom, coloured as in the section render
+LED = lambda rgb: {"color": lin(rgb), "metal": 0.0, "rough": 0.3, "emissive": [round(c * 0.35, 3) for c in lin(rgb)]}
+RED, YELLOW, GREEN, BLUE = LED([0.9, 0.12, 0.1]), LED([0.95, 0.85, 0.1]), LED([0.2, 0.8, 0.2]), LED([0.25, 0.3, 0.9])
+LEDS = {"Body1:41": RED, "Body1:40": YELLOW, "Body1:36": GREEN, "Body1:35": BLUE, "Body1:37": GREEN, "Body1:38": YELLOW, "Body1:39": RED}
+
+
 def material_for(body, name):
+    if body in LEDS and "steel" not in name.lower(): return LEDS[body]     # the legs stay steel
     if body in BODIES: return BODIES[body]
     n = name.lower()
     m = re.match(r"opaque\((\d+),(\d+),(\d+)\)", n)
@@ -64,6 +71,7 @@ def gltf_material(name, spec):
     m = {"name": name, "pbrMetallicRoughness": {"baseColorFactor": [*spec["color"], spec.get("alpha", 1.0)],
          "metallicFactor": spec["metal"], "roughnessFactor": spec["rough"]}, "doubleSided": True}
     if spec.get("alpha", 1.0) < 1: m["alphaMode"] = "BLEND"
+    if "emissive" in spec: m["emissiveFactor"] = spec["emissive"]
     return m
 
 

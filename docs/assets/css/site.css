@@ -221,7 +221,7 @@ footer .wrap { display: grid; gap: 8px; }
 @media print {
   @page { margin: 14mm 14mm; }
   body { background: #fff; font-size: 10pt; line-height: 1.4; }
-  .bar, .index, .media, .callouts, .compare, .thumbs, .strip, .pair, .bed, .spec, .portrait, .tb, figure, .prose h3 ~ *:not(p), footer .colo { display: none !important; }
+  .bar, .index, .media, .callouts, .compare, .thumbs, .strip, .pair, .bed, .spec, .portrait, .tb, figure, .prose h3 ~ *:not(p) { display: none !important; }
   .hero { padding: 0 0 6mm; gap: 3mm; }
   .name { --cap: 22pt; }
   .project, .minor { padding-bottom: 4mm; break-inside: avoid; }

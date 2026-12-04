@@ -55,7 +55,12 @@ export function open(host, modelUrl, t, opts) {
     cam.position.copy(home); controls.update();
     status.textContent = t.hint; cutBtn.disabled = false;
     if (opts.onReady) opts.onReady({ cam, controls, root, center: c, radius: r });
-  }, (e) => { if (e.total) status.textContent = t.loading + " " + Math.round(100 * e.loaded / e.total) + " %"; },
+  }, (e) => {
+    // GitHub Pages sends the model gzipped: e.total is then the compressed size while e.loaded counts unpacked bytes,
+    // so measure against the file's real size (given by the page) and never show more than 99 % before it's ready
+    const total = opts.size || e.total;
+    if (total) status.textContent = t.loading + " " + Math.min(99, Math.round(100 * e.loaded / total)) + " %";
+  },
   () => { status.textContent = t.error; });
 
   // Section caps, the stencil method: for each group of bodies sharing a cap colour, their back faces add 1 and

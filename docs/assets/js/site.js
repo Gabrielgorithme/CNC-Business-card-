@@ -64,7 +64,7 @@
     fig.after(host); fig.parentNode.classList.add("has-3d"); b3.remove(); st.textContent = t.loading;
     host.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
     import(new URL(b3.getAttribute("data-module"), document.baseURI).href)
-      .then(function (m) { m.open(host, new URL(b3.getAttribute("data-model"), document.baseURI).href, t); })
+      .then(function (m) { m.open(host, new URL(b3.getAttribute("data-model"), document.baseURI).href, t, { size: +b3.getAttribute("data-size") }); })
       .catch(function () { st.textContent = t.error; });
   });
 
