@@ -234,7 +234,6 @@ T = {
 
     ct_h="CONTACT",
     ct="I'm looking for a permanent job (CDI) in manufacturing, industrialisation or methods engineering from September 2027, in the Paris area.",
-    colophon="The headings use the actual strokes engraved on the card, pulled out of its design files. Body text is Atkinson Hyperlegible Next.",
     nf_title="Page not found", nf="This page doesn't exist. The card's QR code leads to the home page.", nf_link="Go to the home page",
 ),
 }
@@ -403,7 +402,6 @@ T["fr"].update(
 
     ct_h="CONTACT",
     ct="Je cherche un CDI d'ingénieur fabrication, industrialisation ou méthodes à partir de septembre 2027, en Île-de-France.",
-    colophon="Les titres utilisent les vrais traits gravés sur la carte, extraits de ses fichiers de conception. Le texte est en Atkinson Hyperlegible Next.",
     nf_title="Page introuvable", nf="Cette page n'existe pas. Le QR code de la carte mène à la page d'accueil.", nf_link="Aller à l'accueil",
 )
 
@@ -475,7 +473,7 @@ def page(c):
     <span class="callout" style="left:75%;top:31%">{L(call[0], weight=1/9)}</span>
     <span class="callout" style="left:78%;top:56.5%">{L(call[1], weight=1/9)}</span>
     <span class="callout" style="left:3%;top:56.5%">{L(call[2], weight=1/9)}</span>
-    <button type="button" class="v3d-open" data-model="{p}assets/models/cubesat.glb?v={ver('assets/models/cubesat.glb')}" data-module="{p}assets/js/viewer3d.js?v={ver('assets/js/viewer3d.js')}" data-labels="{html.escape(json.dumps(c['v3d'], ensure_ascii=False))}"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.5 21 7.5v9L12 21.5 3 16.5v-9z M3 7.5 12 12.5 21 7.5 M12 12.5v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span><b>{c['v3d']['open']}</b><small>{c['v3d']['open_sub']}</small></span></button>
+    <button type="button" class="v3d-open" data-model="{p}assets/models/cubesat.glb?v={ver('assets/models/cubesat.glb')}" data-size="{(DOCS / 'assets/models/cubesat.glb').stat().st_size}" data-module="{p}assets/js/viewer3d.js?v={ver('assets/js/viewer3d.js')}" data-labels="{html.escape(json.dumps(c['v3d'], ensure_ascii=False))}"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.5 21 7.5v9L12 21.5 3 16.5v-9z M3 7.5 12 12.5 21 7.5 M12 12.5v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span><b>{c['v3d']['open']}</b><small>{c['v3d']['open_sub']}</small></span></button>
   </figure>
   </div>
   <div class="head"><h2 id="h-cubesat">{L(c['cs_h'], track=0.5, label=c['cs_label'])}</h2><p class="ctx">{c['cs_ctx']}</p></div>
@@ -572,7 +570,7 @@ def page(c):
 </section>
 </main>
 
-<footer><div class="wrap"><p class="colo">{c['colophon']}</p><p>Gabriel Ghanem, 2026</p></div></footer>
+<footer><div class="wrap"><p>Gabriel Ghanem, 2026</p></div></footer>
 <script src="{p}assets/js/site.js?v={ver("assets/js/site.js")}" defer></script>
 </body>
 </html>
