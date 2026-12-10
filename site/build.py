@@ -476,6 +476,7 @@ def page(c):
     <button type="button" class="v3d-open" data-model="{p}assets/models/cubesat.glb?v={ver('assets/models/cubesat.glb')}" data-size="{(DOCS / 'assets/models/cubesat.glb').stat().st_size}" data-module="{p}assets/js/viewer3d.js?v={ver('assets/js/viewer3d.js')}" data-labels="{html.escape(json.dumps(c['v3d'], ensure_ascii=False))}"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.5 21 7.5v9L12 21.5 3 16.5v-9z M3 7.5 12 12.5 21 7.5 M12 12.5v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span><b>{c['v3d']['open']}</b><small>{c['v3d']['open_sub']}</small></span></button>
   </figure>
   </div>
+  <div class="text">
   <div class="head"><h2 id="h-cubesat">{L(c['cs_h'], track=0.5, label=c['cs_label'])}</h2><p class="ctx">{c['cs_ctx']}</p></div>
   <p class="summary">{c['cs_sum']}</p>
   <dl class="tb" aria-label="{c['tb_label']}">{tb}</dl>
@@ -490,6 +491,7 @@ def page(c):
       <figcaption>{c['spring_cap']}</figcaption>
     </figure>
     {fold(c['cs_body'])}
+  </div>
   </div>
   <div class="media">
     <div class="pair">{fig(c['cs_proto'][0], c['cs_proto'][1], c['cs_proto'][2], "(min-width: 1000px) 22vw, 46vw", prefix=p)}{fig(c['cs_final'][0], c['cs_final'][1], c['cs_final'][2], "(min-width: 1000px) 22vw, 46vw", prefix=p)}</div>

@@ -204,8 +204,8 @@ footer .wrap { display: grid; gap: 8px; }
   .bar { grid-area: bar; } .name { grid-area: name; } .lead { grid-area: lead; font-size: 1.14rem; line-height: 1.5; } .avail { grid-area: avail; } .links { grid-area: links; } .index { grid-area: index; }
   .me { grid-area: me; justify-self: end; } .me img { width: auto; max-width: 100%; max-height: min(78vh, 720px); }
   .feature { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 64px; align-items: start; }
-  .feature > .visual { grid-row: 1 / span 4; position: sticky; top: 24px; }
-  .feature > .visual.has-3d { position: static; }
+  .feature { grid-template-areas: "vis text" "media text"; grid-template-rows: auto 1fr; }
+  .feature > .visual { grid-area: vis; } .feature > .text { grid-area: text; } .feature > .media { grid-area: media; }
   .feature .callouts { margin: 0; }
   .bleed { margin-inline: 0; }
   .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 64px; align-items: start; }
